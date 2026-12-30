@@ -154,8 +154,8 @@
         </div>
         <div class="flex items-center gap-2.5">
           <div class="flex items-center gap-2 text-xs bg-black/20 px-3 py-1.5 rounded-full">
-            <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>
-            <span id="db-status-text">Sistem Siap (Nara Academy CBT)</span>
+            <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-yellow-300 animate-pulse"></span>
+            <span id="db-status-text">Menghubungkan Cloud...</span>
           </div>
           <button type="button" onclick="toggleGlobalFullscreen()" class="btn-fs-toggle flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-1.5 rounded-lg transition" title="Tampilkan Layar Penuh">
             <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
@@ -995,9 +995,18 @@
 
   <!-- ==================== JAVASCRIPT & FIREBASE MODULE ==================== -->
   <script>
-    // Firebase SDK dimuat secara dinamis HANYA jika konfigurasi cloud tersedia
-    // agar web di GitHub Pages langsung aktif seketika tanpa tersangkut "Menghubungkan Server..."
+    // Konfigurasi Firebase Cloud - Proyek Nara Academy
+    const NARA_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyApZTVjsP3_gn_z00r8nb7W2c4D7CyMUzA",
+      authDomain: "nara-academy.firebaseapp.com",
+      projectId: "nara-academy",
+      storageBucket: "nara-academy.firebasestorage.app",
+      messagingSenderId: "630319451772",
+      appId: "1:630319451772:web:7a58101fb4ab7525c243f9",
+      measurementId: "G-48MFSWLC9M"
+    };
     let fbMod = null;
+    let hasSeededExams = false;
 
     // Konfigurasi Worker PDF.js
     if (window.pdfjsLib) {
@@ -1407,14 +1416,14 @@
       firestoreUnsubscribes = [];
     }
 
-    function switchToMemoryMode() {
+    function switchToMemoryMode(reason = "") {
       clearFirestoreListeners();
       isFirebaseReady = false;
       loadLocalData();
       const dot = document.getElementById("db-status-dot");
       const txt = document.getElementById("db-status-text");
-      if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-300";
-      if (txt) txt.textContent = "Sistem Siap (Nara Academy CBT)";
+      if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300";
+      if (txt) txt.textContent = reason ? `Mode Lokal (${reason})` : "Mode Lokal (Offline)";
       applySettingsToUI();
       renderAvailableTokensHint();
     }
@@ -1423,14 +1432,20 @@
       const dot = document.getElementById("db-status-dot");
       const txt = document.getElementById("db-status-text");
 
+      loadLocalData();
       applySettingsToUI();
       renderAvailableTokensHint();
 
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? __firebase_config
+          : NARA_FIREBASE_CONFIG;
+
+        if (!rawConfig) {
           switchToMemoryMode();
           return;
         }
+
         const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
@@ -1438,47 +1453,57 @@
         ]);
         fbMod = { ...appMod, ...authMod, ...fsMod };
 
-        const firebaseConfig = typeof __firebase_config === 'string'
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
+        const firebaseConfig = typeof rawConfig === 'string'
+          ? JSON.parse(rawConfig)
+          : rawConfig;
         const app = fbMod.initializeApp(firebaseConfig);
         auth = fbMod.getAuth(app);
         db = fbMod.getFirestore(app);
 
-        // Auth dulu sesuai aturan wajib Firestore
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await fbMod.signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await fbMod.signInAnonymously(auth);
+        // Coba autentikasi Anonymous jika aktif di Firebase Console;
+        // jika belum diaktifkan, tetap lanjutkan koneksi Firestore (Test Mode)
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await fbMod.signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await fbMod.signInAnonymously(auth);
+          }
+          currentUser = auth.currentUser;
+        } catch (authErr) {
+          console.warn("Firebase Auth Anonymous tidak aktif/lewati:", authErr && authErr.code ? authErr.code : authErr);
         }
 
-        fbMod.onAuthStateChanged(auth, (user) => {
-          if (user) {
-            currentUser = user;
-            isFirebaseReady = true;
-            dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
-            txt.textContent = "Server Cloud Aktif (Multi-Siswa)";
-            subscribeFirestoreData();
-          }
-        });
-      } catch (_) {
-        switchToMemoryMode();
+        isFirebaseReady = true;
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+        if (txt) txt.textContent = "Server Cloud Aktif (Multi-Siswa)";
+        subscribeFirestoreData();
+      } catch (err) {
+        console.error("Gagal inisialisasi Firebase:", err);
+        switchToMemoryMode("Gagal Konek");
       }
     }
 
     function subscribeFirestoreData() {
-      if (!isFirebaseReady || !currentUser || !fbMod) return;
+      if (!isFirebaseReady || !fbMod || !db) return;
       clearFirestoreListeners();
 
-      const handleSnapshotError = () => {
-        switchToMemoryMode();
+      const handleSnapshotError = (err) => {
+        console.error("Firestore error:", err);
+        const code = err && err.code ? err.code : "";
+        if (code === "permission-denied") {
+          showToast("Akses Firestore ditolak. Pastikan Rules Firestore diaktifkan (Test Mode).", "error");
+          switchToMemoryMode("Cek Rules Firestore");
+        } else {
+          switchToMemoryMode();
+        }
       };
 
-      // 1. Settings
-      const settingsDocRef = fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+      // 1. Settings (koleksi top-level agar mudah dipantau di Firebase Console)
+      const settingsDocRef = fbMod.doc(db, 'nara_cbt_settings', 'global');
       firestoreUnsubscribes.push(fbMod.onSnapshot(settingsDocRef, (snap) => {
         if (snap.exists()) {
           appSettings = { ...DEFAULT_SETTINGS, ...snap.data() };
+          saveLocalData();
         } else {
           fbMod.setDoc(settingsDocRef, appSettings).catch(() => {});
         }
@@ -1486,14 +1511,20 @@
       }, handleSnapshotError));
 
       // 2. Exams
-      const examsColRef = fbMod.collection(db, 'artifacts', appId, 'public', 'data', 'exams');
+      const examsColRef = fbMod.collection(db, 'nara_cbt_exams');
       firestoreUnsubscribes.push(fbMod.onSnapshot(examsColRef, (snap) => {
         if (snap.empty) {
-          DEFAULT_EXAMS.forEach(ex => {
-            fbMod.setDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'exams', ex.id), ex).catch(() => {});
-          });
+          if (!hasSeededExams) {
+            hasSeededExams = true;
+            const seedSource = (Array.isArray(examsList) && examsList.length > 0) ? examsList : DEFAULT_EXAMS;
+            seedSource.forEach(ex => {
+              fbMod.setDoc(fbMod.doc(db, 'nara_cbt_exams', ex.id), ex).catch(() => {});
+            });
+          }
         } else {
+          hasSeededExams = true;
           examsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocalData();
           renderAvailableTokensHint();
           if (!document.getElementById("view-teacher").classList.contains("hidden")) {
             renderAdminExams();
@@ -1503,10 +1534,11 @@
       }, handleSnapshotError));
 
       // 3. Sessions
-      const sessionsColRef = fbMod.collection(db, 'artifacts', appId, 'public', 'data', 'sessions');
+      const sessionsColRef = fbMod.collection(db, 'nara_cbt_sessions');
       firestoreUnsubscribes.push(fbMod.onSnapshot(sessionsColRef, (snap) => {
         sessionsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         sessionsList.sort((a, b) => (b.startTime || 0) - (a.startTime || 0));
+        saveLocalData();
         if (!document.getElementById("view-teacher").classList.contains("hidden")) {
           renderMonitorTable();
         }
@@ -1519,11 +1551,12 @@
       else examsList.push(examObj);
       saveLocalData();
 
-      if (isFirebaseReady && currentUser && fbMod) {
+      if (isFirebaseReady && fbMod && db) {
         try {
-          await fbMod.setDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'exams', examObj.id), examObj);
-        } catch (_) {
-          switchToMemoryMode();
+          await fbMod.setDoc(fbMod.doc(db, 'nara_cbt_exams', examObj.id), examObj);
+        } catch (err) {
+          console.error("Gagal simpan paket ke Cloud:", err);
+          showToast("Gagal sinkron ke Cloud: " + (err && err.message ? err.message : "cek koneksi/ukuran gambar"), "error");
         }
       }
       renderAvailableTokensHint();
@@ -1532,11 +1565,12 @@
     async function deleteExamFromDB(examId) {
       examsList = examsList.filter(e => e.id !== examId);
       saveLocalData();
-      if (isFirebaseReady && currentUser && fbMod) {
+      if (isFirebaseReady && fbMod && db) {
         try {
-          await fbMod.deleteDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'exams', examId));
-        } catch (_) {
-          switchToMemoryMode();
+          await fbMod.deleteDoc(fbMod.doc(db, 'nara_cbt_exams', examId));
+        } catch (err) {
+          console.error("Gagal hapus paket dari Cloud:", err);
+          showToast("Gagal menghapus dari Cloud.", "error");
         }
       }
       renderAvailableTokensHint();
@@ -1548,11 +1582,11 @@
       else sessionsList.unshift(sessionObj);
       saveLocalData();
 
-      if (isFirebaseReady && currentUser && fbMod) {
+      if (isFirebaseReady && fbMod && db) {
         try {
-          await fbMod.setDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'sessions', sessionObj.id), sessionObj);
-        } catch (_) {
-          switchToMemoryMode();
+          await fbMod.setDoc(fbMod.doc(db, 'nara_cbt_sessions', sessionObj.id), sessionObj);
+        } catch (err) {
+          console.error("Gagal simpan sesi ke Cloud:", err);
         }
       }
     }
@@ -1560,11 +1594,11 @@
     async function deleteSessionFromDB(sessionId) {
       sessionsList = sessionsList.filter(s => s.id !== sessionId);
       saveLocalData();
-      if (isFirebaseReady && currentUser && fbMod) {
+      if (isFirebaseReady && fbMod && db) {
         try {
-          await fbMod.deleteDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'sessions', sessionId));
-        } catch (_) {
-          switchToMemoryMode();
+          await fbMod.deleteDoc(fbMod.doc(db, 'nara_cbt_sessions', sessionId));
+        } catch (err) {
+          console.error("Gagal hapus sesi dari Cloud:", err);
         }
       }
     }
@@ -1572,11 +1606,12 @@
     async function saveSettingsToDB(newSettings) {
       appSettings = { ...newSettings };
       saveLocalData();
-      if (isFirebaseReady && currentUser && fbMod) {
+      if (isFirebaseReady && fbMod && db) {
         try {
-          await fbMod.setDoc(fbMod.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), appSettings);
-        } catch (_) {
-          switchToMemoryMode();
+          await fbMod.setDoc(fbMod.doc(db, 'nara_cbt_settings', 'global'), appSettings);
+        } catch (err) {
+          console.error("Gagal simpan pengaturan ke Cloud:", err);
+          showToast("Gagal menyimpan pengaturan ke Cloud.", "error");
         }
       }
       applySettingsToUI();
