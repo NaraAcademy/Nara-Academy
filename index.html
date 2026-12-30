@@ -5375,7 +5375,7 @@
 
       rawItems.forEach((item, idx) => {
         if (!item) return;
-        const qText = String(item.question || item.pertanyaan || item.soal || item.title || "").trim();
+        const qText = String(item.question || item.pertanyaan || item.soal || item.title || "").replace(/\s*(?:\[\[OPT_BOLD_MARK\]\]|\[OPSI_DITEBALKAN\]|\[(?:benar|kunci|correct|正解)\])$/gi, "").trim();
         let rawOpts = item.options || item.pilihan || item.choices || item.opsi || [];
         if (!Array.isArray(rawOpts)) rawOpts = [];
 
@@ -5536,7 +5536,8 @@ ATURAN WAJIB ANTI-ASINKRON:
       for (let i = 0; i < chunks.length; i++) {
         const pct = Math.round((i / chunks.length) * 85) + 10;
         setAiImportProgress(true, `AI menyinkronkan ${sourceKind} (Bagian ${i + 1}/${chunks.length})...`, pct);
-        const prompt = buildAiExtractionPrompt(sourceKind) + `\n\n=== ISI ${sourceKind.toUpperCase()} (BAGIAN ${i + 1}/${chunks.length}) ===\n${chunks[i]}`;
+        const cleanChunk = chunks[i].replace(/\s*\[\[OPT_BOLD_MARK\]\]/gi, " [OPSI_DITEBALKAN]");
+        const prompt = buildAiExtractionPrompt(sourceKind) + `\n\n=== ISI ${sourceKind.toUpperCase()} (BAGIAN ${i + 1}/${chunks.length}) ===\n${cleanChunk}`;
         const aiRaw = await callGeminiAPI([{ text: prompt }], 0.1);
         const parsed = parseJsonLoosely(aiRaw);
         const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || [parsed]);
@@ -5849,7 +5850,7 @@ ${JSON.stringify(payload)}`;
       let removedDup = 0;
       const cleaned = [];
       stagedImportQuestions.forEach((q, idx) => {
-        q.question = q.question.replace(/^(?:soal\s*|no\.?\s*|q\.?\s*|問\s*|問題\s*)?\d+\s*[\.\)．）：:]\s*/i, "").trim();
+        q.question = q.question.replace(/^(?:soal\s*|no\.?\s*|q\.?\s*|問\s*|問題\s*)?\d+\s*[\.\)．）：:]\s*/i, "").replace(/\s*(?:\[\[OPT_BOLD_MARK\]\]|\[OPSI_DITEBALKAN\]|\[(?:benar|kunci|correct|正解)\])$/gi, "").trim();
         q.options = q.options.map(o => stripOptionPrefix(o));
         q._origNum = idx + 1;
         const sig = cleanTextForMatch(q.question);
@@ -6310,6 +6311,11 @@ ${JSON.stringify(payload)}`;
         }
       };
 
+      const stripInternalCorrectMarker = (s) => String(s || "")
+        .replace(/\s*\[\[OPT_BOLD_MARK\]\]/gi, "")
+        .replace(/\s*\[(?:benar|kunci|correct|正解)\]$/gi, "")
+        .trim();
+
       const startNewQuestion = (num, qText) => {
         pushCurrent();
         current = {
@@ -6321,7 +6327,7 @@ ${JSON.stringify(payload)}`;
           _syncNote: "",
           _source: sourceLabel,
           instruction: activeInstruction,
-          question: qText.trim(),
+          question: stripInternalCorrectMarker(qText),
           imageSvg: "",
           imageUrl: "",
           audioUrl: "",
@@ -6360,7 +6366,7 @@ ${JSON.stringify(payload)}`;
           if (qNumMatch) {
             const num = Number(normalizeFullwidth(qNumMatch[1]));
             const body = qNumMatch[2].trim();
-            const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
+            const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[\[OPT_BOLD_MARK\]\]|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
             const looksLikeQuestion = /[？?]$|ですか[。．]?$|どれですか|何ですか|選んでください|正しいのは|誤っているのは|である[。．]?$|するか[。．]?$|どちらか[。．]?$|というか[。．]?$/.test(body);
 
             const isSequentialOption = (
@@ -6380,7 +6386,7 @@ ${JSON.stringify(payload)}`;
                 current._syncStatus = "ok";
                 current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
               }
-              current.options.push(stripOptionPrefix(body.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim()));
+              current.options.push(stripOptionPrefix(stripInternalCorrectMarker(body)));
             } else {
               startNewQuestion(num, body);
             }
@@ -6390,7 +6396,7 @@ ${JSON.stringify(payload)}`;
           // 4. Jika sedang berada di dalam blok Pembahasan multi-baris, langsung masukkan ke _expLines
           //    (agar sub-judul seperti Penerjemahan:, Penjelasan:, Istilah penting:, - ..., atau A./B. di dalam terjemahan TIDAK merusak opsi!)
           if (current && current._inExplanation) {
-            current._expLines.push(rawLine);
+            current._expLines.push(stripInternalCorrectMarker(rawLine));
             continue;
           }
 
@@ -6426,8 +6432,8 @@ ${JSON.stringify(payload)}`;
           }
 
           // 8. Deteksi Opsi Jawaban (A. / B. / ① / ア.) — ambil teks dari rawLine agar karakter Jepang/furigana tetap asli
-          const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
-          const cleanRawForOpt = rawLine.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim();
+          const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[\[OPT_BOLD_MARK\]\]|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
+          const cleanRawForOpt = stripInternalCorrectMarker(rawLine);
 
           const optAlphaMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*[\(（]?([A-Ea-eＡ-Ｅ])[\)）\.\．\:：]\s+(.+)/);
           const optCircledMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([①②③④⑤])\s*(.+)/);
@@ -6455,7 +6461,7 @@ ${JSON.stringify(payload)}`;
 
           // 9. Lanjutan teks pertanyaan jika belum masuk opsi
           if (current && current.options.length === 0) {
-            current.question += " " + rawLine;
+            current.question += " " + stripInternalCorrectMarker(rawLine);
           }
         }
       }
@@ -6496,6 +6502,11 @@ ${JSON.stringify(payload)}`;
         }
       });
 
+      // Cek apakah dokumen sudah memiliki kunci jawaban eksplisit (Jawaban:/Kunci:/正解:)
+      // Jika sudah ada, JANGAN pakai heuristik teks tebal agar soal bernomor 1-4 yang ditebalkan tidak pernah disalahartikan!
+      const wholeDocText = docDom.body ? (docDom.body.textContent || "") : "";
+      const docHasExplicitKeys = /(?:^|\n|\s)(?:jawaban(?:\s*benar)?|kunci(?:\s*jawaban)?|answer|正解|正答|答え|解答)\s*[:：]/i.test(normalizeFullwidth(wholeDocText));
+
       const lines = [];
       const walkBlocks = (root) => {
         Array.from(root.children).forEach(el => {
@@ -6506,20 +6517,35 @@ ${JSON.stringify(payload)}`;
               if (cells.length > 0) lines.push(cells.join(" | "));
             });
           } else if (tag === "ul" || tag === "ol") {
-            Array.from(el.querySelectorAll("li")).forEach((li, idx) => {
+            const lis = Array.from(el.querySelectorAll("li"));
+            const boldCount = lis.filter(li => {
+              const t = li.textContent.trim();
+              const b = li.querySelector("strong, b, mark");
+              return t && b && b.textContent.trim().length >= t.length * 0.85;
+            }).length;
+            // Tandai bold sebagai kunci hanya jika dokumen tanpa "Jawaban:" eksplisit & hanya tepat 1 opsi yang ditebalkan
+            const canUseListBold = !docHasExplicitKeys && lis.length >= 2 && lis.length <= 5 && boldCount === 1;
+            lis.forEach((li, idx) => {
               const txt = li.textContent.trim();
               if (!txt) return;
-              const isBoldOnly = li.querySelector("strong, b, mark") && li.querySelector("strong, b, mark").textContent.trim() === txt;
+              const b = li.querySelector("strong, b, mark");
+              const isBoldOnly = canUseListBold && b && b.textContent.trim().length >= txt.length * 0.85;
               const prefix = tag === "ol" ? `${idx + 1}. ` : "- ";
-              lines.push(`${prefix}${txt}${isBoldOnly ? " [BENAR]" : ""}`);
+              lines.push(`${prefix}${txt}${isBoldOnly ? " [[OPT_BOLD_MARK]]" : ""}`);
             });
           } else if (["p", "div", "h1", "h2", "h3", "h4"].includes(tag)) {
             const rawTxt = el.textContent.trim();
             if (rawTxt) {
-              const boldEl = el.querySelector("strong, b, mark");
-              const isOptionLine = /^(?:[\(（]?[A-Ea-e1-4①-④][\)）\.\:：]\s+)/.test(normalizeFullwidth(rawTxt));
-              const isFullyMarked = isOptionLine && boldEl && boldEl.textContent.trim().length >= rawTxt.length * 0.85;
-              lines.push(isFullyMarked ? `${rawTxt} [BENAR]` : rawTxt);
+              let lineOut = rawTxt;
+              if (!docHasExplicitKeys) {
+                const boldEl = el.querySelector("strong, b, mark");
+                const normTxt = normalizeFullwidth(rawTxt);
+                // Hanya opsi berhuruf A-E atau lingkaran ①-⑤ yang boleh memakai heuristik tebal (bukan soal bernomor 1-4!)
+                const isStrictAlphaOrCircledOpt = /^(?:[\(（]?[A-Ea-e][\)）\.\:：]\s+|[①②③④⑤]\s*)/.test(normTxt);
+                const isFullyMarked = isStrictAlphaOrCircledOpt && boldEl && boldEl.textContent.trim().length >= rawTxt.length * 0.85;
+                if (isFullyMarked) lineOut = `${rawTxt} [[OPT_BOLD_MARK]]`;
+              }
+              lines.push(lineOut);
             }
             // Keluarkan marker gambar jika paragraf mengandung gambar ilustrasi
             el.querySelectorAll("img[data-marker]").forEach(imgEl => {
