@@ -795,9 +795,10 @@
             <div class="lg:col-span-3">
               <label class="block text-[11px] font-bold text-gray-700 mb-1">Model AI</label>
               <select id="ai-import-model" onchange="saveAiImportConfig(true)" class="w-full px-2.5 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
-                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Akurat &amp; Cepat)</option>
+                <option value="auto">Otomatis (Pilih Model Aktif Terbaik)</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Stabil &amp; Cepat)</option>
                 <option value="gemini-2.5-pro">Gemini 2.5 Pro (Dokumen Rumit)</option>
-                <option value="gemini-2.0-flash">Gemini 2.0 Flash (Alternatif)</option>
+                <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Hemat Kuota)</option>
               </select>
             </div>
 
@@ -879,7 +880,7 @@
                 <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i> 3. Import Word (.docx)
               </h3>
               <p class="text-xs text-gray-500">
-                Membaca struktur paragraf, <strong>tabel Word</strong>, <strong>jawaban ditebalkan/highlight</strong>, opsi <code>A-D / 1-4 / ①-④</code>, serta <strong>kunci jawaban terpisah</strong> di bagian akhir dokumen.
+                Membaca paragraf, <strong>gambar ilustrasi otomatis</strong>, <strong>pembahasan multi-baris</strong>, tabel Word, jawaban ditebalkan, opsi <code>A-D / 1-4 / ①-④</code>, &amp; kunci terpisah.
               </p>
               <input type="file" id="import-word-file" accept=".docx" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border rounded-lg p-1.5" />
             </div>
@@ -1869,7 +1870,7 @@
     function parseFurigana(text) {
       if (!text) return "";
       const safe = escapeHtml(text);
-      return safe.replace(/([\u4E00-\u9FAF\u3400-\u4DBF々]+)\(([\u3040-\u309F\u30A0-\u30FF]+)\)/g, "<ruby>$1<rt>$2</rt></ruby>");
+      return safe.replace(/([\u4E00-\u9FAF\u3400-\u4DBF々]+)[\(（]([\u3040-\u309F\u30A0-\u30FF]+)[\)）]/g, "<ruby>$1<rt>$2</rt></ruby>");
     }
 
     // ==================== FIREBASE INITIALIZATION ====================
@@ -3451,7 +3452,7 @@
                   return `<div class="px-3 py-2 rounded-lg border jp-text ${style}">${oi + 1}. ${parseFurigana(opt)} ${oi === q.answerIndex ? '✓' : (oi === userAns ? '✗' : '')}</div>`;
                 }).join("")}
               </div>
-              ${q.explanation ? `<div class="review-explanation-box bg-[#d9edf7] border border-[#bce8f1] rounded-lg p-3 text-xs text-sky-950"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</div>` : ''}
+              ${q.explanation ? `<div class="review-explanation-box bg-[#d9edf7] border border-[#bce8f1] rounded-lg p-3 text-xs text-sky-950 space-y-1"><strong class="block">Pembahasan:</strong><div class="whitespace-pre-line jp-text leading-relaxed">${parseFurigana(q.explanation)}</div></div>` : ''}
             </div>
           `;
         }).join("");
@@ -3860,14 +3861,17 @@
     // ==================== MULTI-FORMAT IMPORTER (AI AUTO-SYNC PRO) ====================
     const AI_IMPORT_LS_KEY = "nara_cbt_ai_import_cfg_v1";
     const DEFAULT_Q_INSTRUCTION = "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.";
+    let discoveredGeminiModelsCache = null;
 
     function loadAiImportConfig() {
       try {
         const raw = localStorage.getItem(AI_IMPORT_LS_KEY);
-        if (!raw) return { apiKey: "", model: "gemini-2.5-flash", enabled: false };
-        return { apiKey: "", model: "gemini-2.5-flash", enabled: false, ...JSON.parse(raw) };
+        if (!raw) return { apiKey: "", model: "auto", enabled: false };
+        const parsed = { apiKey: "", model: "auto", enabled: false, ...JSON.parse(raw) };
+        if (parsed.model === "gemini-2.0-flash") parsed.model = "auto";
+        return parsed;
       } catch (_) {
-        return { apiKey: "", model: "gemini-2.5-flash", enabled: false };
+        return { apiKey: "", model: "auto", enabled: false };
       }
     }
 
@@ -3877,7 +3881,10 @@
       const modelEl = document.getElementById("ai-import-model");
       const enEl = document.getElementById("ai-import-enabled");
       if (keyEl) keyEl.value = cfg.apiKey || "";
-      if (modelEl && cfg.model) modelEl.value = cfg.model;
+      if (modelEl) {
+        const validVals = Array.from(modelEl.options).map(o => o.value);
+        modelEl.value = validVals.includes(cfg.model) ? cfg.model : "auto";
+      }
       if (enEl) enEl.checked = !!cfg.enabled && !!cfg.apiKey;
       updateAiImportBadge();
     }
@@ -3888,7 +3895,7 @@
       const cfg = loadAiImportConfig();
       if (cfg.apiKey && cfg.enabled) {
         badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#5c822c] text-white";
-        badge.textContent = `AI Sync Aktif (${cfg.model})`;
+        badge.textContent = cfg.model === "auto" ? "AI Sync Aktif (Auto Model)" : `AI Sync Aktif (${cfg.model})`;
       } else if (cfg.apiKey) {
         badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800";
         badge.textContent = "API Key Siap (Klik tombol AI Sync)";
@@ -3903,7 +3910,7 @@
       const modelEl = document.getElementById("ai-import-model");
       const enEl = document.getElementById("ai-import-enabled");
       const apiKey = keyEl ? keyEl.value.trim() : "";
-      const model = modelEl ? modelEl.value : "gemini-2.5-flash";
+      const model = modelEl ? modelEl.value : "auto";
       let enabled = enEl ? enEl.checked : false;
       if (apiKey && !silent && enEl) {
         enabled = true;
@@ -3913,6 +3920,7 @@
         enabled = false;
         if (enEl) enEl.checked = false;
       }
+      discoveredGeminiModelsCache = null;
       try {
         localStorage.setItem(AI_IMPORT_LS_KEY, JSON.stringify({ apiKey, model, enabled }));
       } catch (_) {}
@@ -3949,17 +3957,61 @@
       if (bar) bar.style.width = `${clamped}%`;
     }
 
+    // Deteksi otomatis daftar model Gemini aktif terbaru yang didukung API key (anti error model retired)
+    async function discoverActiveGeminiModels(apiKey) {
+      if (Array.isArray(discoveredGeminiModelsCache) && discoveredGeminiModelsCache.length > 0) {
+        return discoveredGeminiModelsCache;
+      }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const models = (data.models || [])
+          .filter(m =>
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes("generateContent") &&
+            /^models\/gemini-/i.test(m.name || "") &&
+            !/embedding|tts|image|audio|vision-001|1\.0|1\.5|2\.0|robotics|computer-use/i.test(m.name || "")
+          )
+          .map(m => String(m.name).replace(/^models\//, ""));
+
+        // Urutkan prioritas: flash terbaru (3.x > 2.5) lalu flash-lite lalu pro
+        const scoreModel = (name) => {
+          let s = 0;
+          if (/flash/i.test(name) && !/lite/i.test(name)) s += 50;
+          else if (/flash-lite/i.test(name)) s += 35;
+          else if (/pro/i.test(name)) s += 20;
+          const verM = name.match(/gemini-(\d+)(?:\.(\d+))?/i);
+          if (verM) s += Number(verM[1]) * 10 + Number(verM[2] || 0);
+          if (/latest/i.test(name)) s += 5;
+          if (/exp|preview/i.test(name)) s -= 2;
+          return s;
+        };
+        models.sort((a, b) => scoreModel(b) - scoreModel(a));
+        discoveredGeminiModelsCache = models.slice(0, 5);
+        return discoveredGeminiModelsCache;
+      } catch (_) {
+        return [];
+      }
+    }
+
     async function callGeminiAPI(parts, temperature = 0.1) {
       const cfg = loadAiImportConfig();
       const apiKey = (document.getElementById("ai-import-api-key")?.value || cfg.apiKey || "").trim();
       if (!apiKey) {
         throw new Error("Gemini API Key belum diisi. Tempel API Key gratis dari aistudio.google.com lalu klik Simpan Key.");
       }
-      const primaryModel = document.getElementById("ai-import-model")?.value || cfg.model || "gemini-2.5-flash";
-      const fallbackModels = [primaryModel, "gemini-2.5-flash", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
+      const selectedModel = document.getElementById("ai-import-model")?.value || cfg.model || "auto";
+      const discovered = await discoverActiveGeminiModels(apiKey);
 
-      let lastErr = null;
-      for (const modelName of fallbackModels) {
+      const candidates = [];
+      if (selectedModel && selectedModel !== "auto") candidates.push(selectedModel);
+      candidates.push(...discovered);
+      candidates.push("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro");
+      const uniqueModels = candidates.filter((v, i, a) => v && a.indexOf(v) === i);
+
+      let firstUsefulErr = null;
+      for (const modelName of uniqueModels) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const res = await fetch(url, {
@@ -3976,24 +4028,24 @@
           const data = await res.json();
           if (!res.ok) {
             const msg = data?.error?.message || `HTTP ${res.status}`;
-            if (res.status === 400 || res.status === 403) {
+            if (res.status === 403 || /api key not valid|invalid api key/i.test(msg)) {
               throw new Error(msg);
             }
-            lastErr = new Error(msg);
+            if (!firstUsefulErr) firstUsefulErr = new Error(`${modelName}: ${msg}`);
             continue;
           }
           const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "";
           if (!rawText.trim()) {
-            lastErr = new Error("Respons AI kosong.");
+            if (!firstUsefulErr) firstUsefulErr = new Error("Respons AI kosong.");
             continue;
           }
           return rawText;
         } catch (err) {
-          lastErr = err;
-          if (String(err.message || "").toLowerCase().includes("api key")) throw err;
+          if (/api key/i.test(String(err.message || ""))) throw err;
+          if (!firstUsefulErr) firstUsefulErr = err;
         }
       }
-      throw lastErr || new Error("Gagal menghubungi server Gemini AI.");
+      throw firstUsefulErr || new Error("Gagal menghubungi server Gemini AI.");
     }
 
     async function testGeminiApiKey() {
@@ -4003,11 +4055,14 @@
         return;
       }
       saveAiImportConfig(true);
-      setAiImportProgress(true, "Menguji koneksi ke Gemini AI...", 45);
+      setAiImportProgress(true, "Mendeteksi model aktif & menguji koneksi Gemini AI...", 45);
       try {
         await callGeminiAPI([{ text: 'Balas dengan JSON: {"status":"ok"}' }], 0);
+        const activeList = discoveredGeminiModelsCache && discoveredGeminiModelsCache.length > 0
+          ? ` (${discoveredGeminiModelsCache[0]})`
+          : "";
         setAiImportProgress(false);
-        showToast("Koneksi Gemini AI berhasil! Siap digunakan untuk sinkronisasi soal.", "success");
+        showToast(`Koneksi Gemini AI berhasil${activeList}! Siap digunakan untuk sinkronisasi soal.`, "success");
       } catch (err) {
         setAiImportProgress(false);
         showToast("Koneksi AI gagal: " + err.message, "error");
@@ -4034,9 +4089,39 @@
 
     function cleanTextForMatch(str) {
       return normalizeFullwidth(str || "")
-        .replace(/\([\u3040-\u309F\u30A0-\u30FF]+\)/g, "")
+        .replace(/[\(（][\u3040-\u309F\u30A0-\u30FF]+[\)）]/g, "")
         .replace(/\s+/g, "")
         .toLowerCase();
+    }
+
+    function compressImageDataUrl(dataUrl, maxW = 480, quality = 0.68) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith("data:image")) {
+          resolve(dataUrl || "");
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            // Isi latar putih agar gambar PNG transparan (diagram garis hitam) tidak menjadi hitam pekat!
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          } catch (_) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve("");
+        img.src = dataUrl;
+      });
     }
 
     function resolveAnswerIndex(rawAnswer, options, preferZeroBased = false, answerTextHint = "") {
@@ -4219,20 +4304,21 @@ ATURAN WAJIB ANTI-ASINKRON:
    {
      "number": 1,
      "instruction": "Instruksi soal jika ada, atau default: 正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
-     "question": "Teks pertanyaan lengkap tanpa nomor urut di depan",
-     "options": ["Teks opsi 1 tanpa A./1.", "Teks opsi 2", "Teks opsi 3"],
+     "question": "Teks pertanyaan lengkap tanpa nomor urut di depan (hapus marker [[DOCX_IMG_...]] dari teks question)",
+     "imageMarker": "Jika ada marker [[DOCX_IMG_0]] di soal ini, salin persis di sini, jika tidak kosongkan string",
+     "options": ["Teks opsi 1 tanpa A./1.", "Teks opsi 2"],
      "answerIndex": 0,
      "answerText": "Teks PERSIS sama dengan options[answerIndex]",
-     "explanation": "Pembahasan jika ada di dokumen (atau penjelasan singkat akurat jika tidak ada)",
+     "explanation": "Salin lengkap seluruh isi Pembahasan (termasuk Penerjemahan, Penjelasan, dan Istilah penting jika ada)",
      "confidence": "high" | "medium" | "low",
-     "syncNote": "Kosongkan jika yakin, atau jelaskan jika kunci jawaban tidak tertulis di dokumen"
+     "syncNote": "Kosongkan jika yakin, atau jelaskan jika kunci jawaban diperbaiki"
    }
 2. SINKRONISASI KUNCI JAWABAN (CRITICAL):
    - answerIndex WAJIB 0-based (0 = opsi pertama, 1 = opsi kedua, 2 = opsi ketiga, 3 = opsi keempat).
    - answerText WAJIB menyalin persis teks opsi yang benar agar sistem dapat melakukan double-check otomatis.
    - Jika kunci jawaban ada di bagian akhir dokumen (Kunci Jawaban / 解答 / 正解一覧), COCOKKAN berdasarkan NOMOR SOAL secara tepat, jangan sampai bergeser!
    - ${verifyAns ? "Jika kunci jawaban tidak tertulis atau terlihat salah ketik/bergeser terhadap pembahasan, perbaiki answerIndex agar sesuai dengan pembahasan dan fakta teknis SSW/JFT, lalu tulis catatan singkat di syncNote." : "Ikuti kunci jawaban persis seperti di dokumen."}
-3. FURIGANA: ${keepFurigana ? "Pertahankan format furigana dalam kurung setelah kanji, misal 漢字(かんじ). Jangan menghilangkan furigana yang sudah ada." : "Bersihkan teks secara rapi."}
+3. FURIGANA: ${keepFurigana ? "Pertahankan format furigana dalam kurung setelah kanji, misal 漢字(かんじ) atau 漢字（かんじ）." : "Bersihkan teks secara rapi."}
 4. Bersihkan awalan huruf/nomor (A., B., 1., ①) dari dalam string options.
 5. Jangan melewatkan satu soal pun dan jangan menggabungkan dua soal menjadi satu.`;
     }
@@ -4284,7 +4370,7 @@ ATURAN WAJIB ANTI-ASINKRON:
       return chunks;
     }
 
-    async function extractQuestionsWithAI(rawContentText, sourceKind = "Dokumen") {
+    async function extractQuestionsWithAI(rawContentText, sourceKind = "Dokumen", imageMap = {}) {
       const chunks = splitTextWithKeyContext(rawContentText, 7500);
       const allExtracted = [];
 
@@ -4295,6 +4381,23 @@ ATURAN WAJIB ANTI-ASINKRON:
         const aiRaw = await callGeminiAPI([{ text: prompt }], 0.1);
         const parsed = parseJsonLoosely(aiRaw);
         const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || [parsed]);
+
+        // Pasangkan kembali gambar tersemat (.docx) dari imageMarker sebelum normalisasi
+        arr.forEach(item => {
+          if (!item) return;
+          const marker = String(item.imageMarker || "").trim();
+          if (marker && imageMap[marker]) {
+            item.imageUrl = imageMap[marker];
+          }
+          if (item.question) {
+            const inlineM = String(item.question).match(/\[\[DOCX_IMG_\d+\]\]/);
+            if (inlineM && imageMap[inlineM[0]]) {
+              if (!item.imageUrl) item.imageUrl = imageMap[inlineM[0]];
+              item.question = String(item.question).replace(/\[\[DOCX_IMG_\d+\]\]/g, "").trim();
+            }
+          }
+        });
+
         allExtracted.push(...normalizeQuestionBatch(arr, `AI · ${sourceKind}`));
       }
 
@@ -4371,7 +4474,7 @@ ATURAN WAJIB ANTI-ASINKRON:
 Periksa array soal berikut dan PASTIKAN:
 1. Tidak ada asinkronisasi antara question, options, answerIndex (0-based), dan explanation.
 2. Jika currentAnswerIndex tidak sesuai dengan explanation atau fakta teknis JFT/SSW, perbaiki answerIndex dan isi answerText persis sesuai options[answerIndex], lalu jelaskan perubahannya di syncNote.
-3. Pertahankan furigana 漢字(かんじ) yang sudah ada dan bersihkan awalan opsi A./1. yang masih menempel.
+3. Pertahankan furigana 漢字(かんじ) / 漢字（かんじ） dan isi lengkap explanation yang sudah ada, serta bersihkan awalan opsi A./1. yang masih menempel.
 4. Kembalikan HANYA JSON array dengan field: number, instruction, question, options, answerIndex, answerText, explanation, confidence, syncNote.
 
 DATA SOAL:
@@ -4440,6 +4543,7 @@ ${JSON.stringify(payload)}`;
 
       list.innerHTML = itemsToRender.map(({ q, realIdx }) => {
         const isWarn = q._syncStatus === "warn";
+        const hasImg = !!(q.imageUrl || q.imageSvg);
         return `
           <div class="p-3.5 rounded-xl border space-y-2 text-xs ${isWarn ? 'bg-amber-50/60 border-amber-400' : 'bg-gray-50 border-gray-200'}">
             <div class="flex items-start justify-between gap-2">
@@ -4449,6 +4553,7 @@ ${JSON.stringify(payload)}`;
                     Soal #${realIdx + 1}${q._origNum && q._origNum !== realIdx + 1 ? ` (Dok #${q._origNum})` : ''}
                   </span>
                   <span class="px-1.5 py-0.5 rounded bg-white border text-[10px] text-gray-600">${escapeHtml(q._source || 'Import')}</span>
+                  ${hasImg ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">📷 Bergambar</span>' : ''}
                   ${q._syncNote ? `<span class="text-[11px] font-semibold ${isWarn ? 'text-amber-800' : 'text-sky-800'}">• ${escapeHtml(q._syncNote)}</span>` : ''}
                 </div>
                 <div class="font-bold text-gray-900 jp-text text-xs sm:text-sm">${parseFurigana(q.question)}</div>
@@ -4458,6 +4563,8 @@ ${JSON.stringify(payload)}`;
                 <button type="button" onclick="removeImportItem(${realIdx})" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded text-[10px] font-bold">Hapus</button>
               </div>
             </div>
+
+            ${q.imageUrl ? `<div class="py-1"><img src="${q.imageUrl}" alt="Ilustrasi Soal" class="max-h-36 rounded-lg border bg-white p-1 object-contain shadow-sm" /></div>` : ''}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${q.options.map((o, oi) => `
@@ -4472,9 +4579,9 @@ ${JSON.stringify(payload)}`;
               `).join("")}
             </div>
 
-            <div class="flex items-center gap-2 pt-0.5">
-              <span class="text-[11px] font-bold text-gray-500 shrink-0">Pembahasan:</span>
-              <input type="text" value="${escapeHtml(q.explanation || '')}" onchange="updateImportItemExplanation(${realIdx}, this.value)" placeholder="(Opsional) Tulis / koreksi pembahasan..." class="flex-1 px-2.5 py-1 bg-white border rounded text-[11px] text-gray-700 outline-none focus:border-[#5c822c]" />
+            <div class="space-y-1 pt-0.5">
+              <span class="text-[11px] font-bold text-gray-500 block">Pembahasan:</span>
+              <textarea rows="${q.explanation && q.explanation.includes('\n') ? 3 : 1}" onchange="updateImportItemExplanation(${realIdx}, this.value)" placeholder="(Opsional) Tulis / koreksi pembahasan..." class="w-full px-2.5 py-1.5 bg-white border rounded text-[11px] text-gray-700 outline-none focus:border-[#5c822c] leading-relaxed">${escapeHtml(q.explanation || '')}</textarea>
             </div>
           </div>
         `;
@@ -4731,6 +4838,18 @@ ${JSON.stringify(payload)}`;
       return results;
     }
 
+    function parseScriptOrTextLocally(raw) {
+      try {
+        const parsed = parseJsonLoosely(raw);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || parsed.data || [parsed]);
+        const norm = normalizeQuestionBatch(arr, "JSON");
+        if (norm.length > 0) return norm;
+      } catch (_) {}
+      const apps = parseAppsScriptLocally(raw);
+      if (apps.length > 0) return apps;
+      return parsePlainTextToQuestions(raw, "Teks Paste");
+    }
+
     async function parseJSONImport(forceAi = false) {
       const raw = document.getElementById("import-json-input").value.trim();
       if (!raw) {
@@ -4742,32 +4861,27 @@ ${JSON.stringify(payload)}`;
         try {
           const aiQuestions = await extractQuestionsWithAI(raw, "Script / JSON / Teks");
           setAiImportProgress(false);
-          if (aiQuestions.length === 0) {
-            showToast("AI tidak menemukan soal pilihan ganda yang valid pada teks tersebut.", "warning");
+          if (aiQuestions.length > 0) {
+            stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+            renderImportPreview();
+            showToast(`${aiQuestions.length} soal berhasil disinkronkan dengan Gemini AI!`, "success");
             return;
           }
-          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
-          renderImportPreview();
-          showToast(`${aiQuestions.length} soal berhasil disinkronkan dengan Gemini AI!`, "success");
         } catch (err) {
           setAiImportProgress(false);
+          const fallbackLocal = parseScriptOrTextLocally(raw);
+          if (fallbackLocal.length > 0) {
+            stagedImportQuestions = [...stagedImportQuestions, ...fallbackLocal];
+            renderImportPreview();
+            showToast(`AI tidak merespons (${err.message}). Dialihkan otomatis ke Smart Parser Lokal: ${fallbackLocal.length} soal berhasil dimuat!`, "warning");
+            return;
+          }
           showToast("AI Sync gagal: " + err.message, "error");
-        }
-        return;
-      }
-
-      let normalized = [];
-      try {
-        const parsed = parseJsonLoosely(raw);
-        const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || parsed.data || [parsed]);
-        normalized = normalizeQuestionBatch(arr, "JSON");
-      } catch (_) {
-        normalized = parseAppsScriptLocally(raw);
-        if (normalized.length === 0) {
-          normalized = parsePlainTextToQuestions(raw, "Teks Paste");
+          return;
         }
       }
 
+      const normalized = parseScriptOrTextLocally(raw);
       if (normalized.length === 0) {
         showToast("Format tidak dikenali parser lokal. Aktifkan Gemini AI Sync agar AI merapikan format secara otomatis.", "error");
         return;
@@ -4925,17 +5039,27 @@ ${JSON.stringify(payload)}`;
         const matrix = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
         if (shouldUseAi(forceAi)) {
-          const csvText = window.XLSX.utils.sheet_to_csv(sheet);
-          const aiQuestions = await extractQuestionsWithAI(csvText, "Excel / CSV");
-          setAiImportProgress(false);
-          if (aiQuestions.length === 0) {
-            showToast("AI tidak menemukan baris soal valid di file Excel.", "warning");
-            return;
+          try {
+            const csvText = window.XLSX.utils.sheet_to_csv(sheet);
+            const aiQuestions = await extractQuestionsWithAI(csvText, "Excel / CSV");
+            setAiImportProgress(false);
+            if (aiQuestions.length > 0) {
+              stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+              renderImportPreview();
+              showToast(`${aiQuestions.length} soal Excel berhasil disinkronkan dengan Gemini AI!`, "success");
+              return;
+            }
+          } catch (aiErr) {
+            setAiImportProgress(false);
+            const fallback = parseExcelMatrixLocally(matrix);
+            if (fallback.length > 0) {
+              stagedImportQuestions = [...stagedImportQuestions, ...fallback];
+              renderImportPreview();
+              showToast(`AI tidak merespons (${aiErr.message}). Dialihkan otomatis ke Smart Parser Lokal: ${fallback.length} soal dimuat!`, "warning");
+              return;
+            }
+            throw aiErr;
           }
-          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
-          renderImportPreview();
-          showToast(`${aiQuestions.length} soal Excel berhasil disinkronkan dengan Gemini AI!`, "success");
-          return;
         }
 
         const parsed = parseExcelMatrixLocally(matrix);
@@ -4953,19 +5077,19 @@ ${JSON.stringify(payload)}`;
       }
     }
 
-    // ==================== SMART TEXT PARSER (WORD & PDF + KUNCI TERPISAH) ====================
+    // ==================== SMART TEXT PARSER (WORD & PDF + MULTI-LINE PEMBAHASAN + GAMBAR) ====================
     function splitInlineOptions(line) {
       const norm = normalizeFullwidth(line);
-      if (/(?:^|\s)A[\.\)]\s+.+\s+B[\.\)]\s+/i.test(norm)) {
-        return norm.split(/\s+(?=[A-Ea-e][\.\)]\s+)/);
+      if (/(?:^|\s)A[\.\)]\s+.+\s+B[\.\)]\s+/i.test(norm) && !/^(?:penerjemahan|penjelasan|pembahasan|istilah)/i.test(norm)) {
+        return line.split(/\s+(?=[A-Ea-eＡ-Ｅ][\.\)．）]\s+)/);
       }
-      if (/①.+②/.test(norm)) {
-        return norm.split(/\s*(?=[①②③④⑤])/);
+      if (/①.+②/.test(line) && !/[。．]$/.test(line.trim())) {
+        return line.split(/\s*(?=[①②③④⑤])/);
       }
       return [line];
     }
 
-    function parsePlainTextToQuestions(rawText, sourceLabel = "Dokumen") {
+    function parsePlainTextToQuestions(rawText, sourceLabel = "Dokumen", imageMap = {}) {
       let mainText = String(rawText || "");
       let separateKeyMap = {};
       const keySectionRegex = /\n\s*(?:={2,}|-{2,})?\s*(?:kunci\s*jawaban|daftar\s*jawaban|answer\s*key|解答一覧|正解一覧|【解答】|【正解】)[\s\S]*$/i;
@@ -4979,13 +5103,6 @@ ${JSON.stringify(payload)}`;
       }
 
       const rawLines = mainText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const lines = [];
-      rawLines.forEach(l => {
-        splitInlineOptions(l).forEach(sub => {
-          if (sub.trim()) lines.push(sub.trim());
-        });
-      });
-
       const questions = [];
       let current = null;
       let activeInstruction = DEFAULT_Q_INSTRUCTION;
@@ -5006,6 +5123,11 @@ ${JSON.stringify(payload)}`;
             current._syncNote = "Kunci jawaban tidak tertulis (default Opsi 1 — klik kunci yang benar)";
           }
           if (current.answerIndex < 0 || current.answerIndex >= current.options.length) current.answerIndex = 0;
+          current.explanation = (current._expLines || []).join("\n").trim();
+          delete current._expLines;
+          delete current._inExplanation;
+          delete current._hasExplicitAnswer;
+          delete current._pendingRawAns;
           questions.push(current);
         }
       };
@@ -5015,6 +5137,8 @@ ${JSON.stringify(payload)}`;
         current = {
           _origNum: num || (questions.length + 1),
           _hasExplicitAnswer: false,
+          _inExplanation: false,
+          _expLines: [],
           _syncStatus: "ok",
           _syncNote: "",
           _source: sourceLabel,
@@ -5029,92 +5153,130 @@ ${JSON.stringify(payload)}`;
         };
       };
 
-      for (const rawLine of lines) {
-        const normLine = normalizeFullwidth(rawLine);
-
-        if (/^(?:instruksi|petunjuk|指示)\s*[:：]/i.test(normLine) || (/正(?:\(ただ\))?しいものを/.test(rawLine) && rawLine.length < 110 && !/^\d+[\.\)]/.test(normLine))) {
-          activeInstruction = rawLine.replace(/^(?:instruksi|petunjuk|指示)\s*[:：]\s*/i, "").trim();
-          continue;
-        }
-
-        const ansMatch = normLine.match(/^(?:【?(?:jawaban(?:\s*benar)?|kunci(?:\s*jawaban)?|answer|ans|正解|正答|答え|解答)】?)\s*[:：]?\s*(.+)$/i);
-        if (ansMatch && current) {
-          const val = ansMatch[1].trim();
-          const res = resolveAnswerIndex(val, current.options, false, val);
-          if (res.matched) {
-            current.answerIndex = res.index;
-            current._hasExplicitAnswer = true;
-            current._syncStatus = "ok";
-          } else {
-            current._pendingRawAns = val;
+      for (const lineRaw of rawLines) {
+        // 1. Cek marker gambar tersemat dari .docx ([[DOCX_IMG_0]])
+        const imgMarkerMatch = lineRaw.match(/^\[\[(DOCX_IMG_\d+)\]\]$/);
+        if (imgMarkerMatch) {
+          const fullKey = `[[${imgMarkerMatch[1]}]]`;
+          if (current && imageMap[fullKey] && !current.imageUrl) {
+            current.imageUrl = imageMap[fullKey];
           }
           continue;
         }
 
-        const expMatch = normLine.match(/^(?:【?(?:pembahasan|penjelasan|explanation|alasan|解説|理由)】?)\s*[:：]?\s*(.+)$/i);
-        if (expMatch && current) {
-          current.explanation = current.explanation ? (current.explanation + " " + expMatch[1].trim()) : expMatch[1].trim();
-          continue;
-        }
+        // Pecah opsi sebaris hanya jika belum masuk blok Pembahasan
+        const subLines = (current && current._inExplanation) ? [lineRaw] : splitInlineOptions(lineRaw);
 
-        const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
-        const cleanRawForOpt = rawLine.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim();
-        const cleanNormForOpt = normalizeFullwidth(cleanRawForOpt);
+        for (const rawLine of subLines) {
+          const normLine = normalizeFullwidth(rawLine);
 
-        const optAlphaMatch = cleanNormForOpt.match(/^[\*✓✔✅\s]*[\(]?([A-Ea-e])[\)\.\:：]\s+(.+)/);
-        const optCircledMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([①②③④⑤])\s*(.+)/);
-        const optKataMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([アイウエオ])[\.\)．）：:\s]+(.+)/);
-
-        if ((optAlphaMatch || optCircledMatch || optKataMatch) && current) {
-          const optText = stripOptionPrefix((optAlphaMatch ? optAlphaMatch[2] : (optCircledMatch ? optCircledMatch[2] : optKataMatch[2])).trim());
-          if (hasCorrectMarker) {
-            current.answerIndex = current.options.length;
-            current._hasExplicitAnswer = true;
-            current._syncStatus = "ok";
-            current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
+          // 2. Deteksi Nomor Soal eksplisit (Soal 1. / 問1 / Q1 / No. 1 / 【問1】 / 第1問)
+          const explicitQMatch = rawLine.match(/^(?:【?(?:soal|no\.?|q\.?|問|問題|第)\s*([0-9０-９]+)\s*(?:問)?】?)\s*[\.\)．）：:]?\s*(.+)$/i);
+          if (explicitQMatch) {
+            startNewQuestion(Number(normalizeFullwidth(explicitQMatch[1])), explicitQMatch[2]);
+            continue;
           }
-          current.options.push(optText);
-          if (current._pendingRawAns && !current._hasExplicitAnswer) {
-            const res = resolveAnswerIndex(current._pendingRawAns, current.options, false, current._pendingRawAns);
+
+          // 3. Deteksi Nomor Soal standar (1. ... / 1) ... / 1． ...)
+          const qNumMatch = rawLine.match(/^[\*✓✔✅\s]*[\(（]?([0-9０-９]+)[\)）\.\．]\s+(.+)/);
+          if (qNumMatch) {
+            const num = Number(normalizeFullwidth(qNumMatch[1]));
+            const body = qNumMatch[2].trim();
+            const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
+            const looksLikeQuestion = /[？?]$|ですか[。．]?$|どれですか|何ですか|選んでください|正しいのは|誤っているのは|である[。．]?$|するか[。．]?$|どちらか[。．]?$|というか[。．]?$/.test(body);
+
+            const isSequentialOption = (
+              current &&
+              !current._inExplanation &&
+              !current._hasExplicitAnswer &&
+              current.options.length < 5 &&
+              num === current.options.length + 1 &&
+              !looksLikeQuestion &&
+              !(current.options.length >= 2 && num === current._origNum + 1)
+            );
+
+            if (isSequentialOption) {
+              if (hasCorrectMarker) {
+                current.answerIndex = current.options.length;
+                current._hasExplicitAnswer = true;
+                current._syncStatus = "ok";
+                current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
+              }
+              current.options.push(stripOptionPrefix(body.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim()));
+            } else {
+              startNewQuestion(num, body);
+            }
+            continue;
+          }
+
+          // 4. Jika sedang berada di dalam blok Pembahasan multi-baris, langsung masukkan ke _expLines
+          //    (agar sub-judul seperti Penerjemahan:, Penjelasan:, Istilah penting:, - ..., atau A./B. di dalam terjemahan TIDAK merusak opsi!)
+          if (current && current._inExplanation) {
+            current._expLines.push(rawLine);
+            continue;
+          }
+
+          // 5. Deteksi Banner Instruksi
+          if (/^(?:instruksi|petunjuk|指示)\s*[:：]/i.test(normLine) || (/正(?:\(ただ\)|（ただ）)?しいものを/.test(rawLine) && rawLine.length < 110 && !/^\d+[\.\)]/.test(normLine))) {
+            activeInstruction = rawLine.replace(/^(?:instruksi|petunjuk|指示)\s*[:：]\s*/i, "").trim();
+            continue;
+          }
+
+          // 6. Deteksi Mulai Blok Pembahasan (baik ada teks di baris sama MAUPUN berdiri sendiri "Pembahasan:")
+          const expMatch = rawLine.match(/^(?:【?(?:pembahasan|penjelasan|explanation|alasan|解説|理由)】?)\s*[:：]\s*(.*)$/i);
+          if (expMatch && current) {
+            current._inExplanation = true;
+            if (expMatch[1] && expMatch[1].trim()) {
+              current._expLines.push(expMatch[1].trim());
+            }
+            continue;
+          }
+
+          // 7. Deteksi Jawaban eksplisit (Jawaban: A / Kunci: 2 / 正解: ③ / 【答え】1)
+          const ansMatch = normLine.match(/^(?:【?(?:jawaban(?:\s*benar)?|kunci(?:\s*jawaban)?|answer|ans|正解|正答|答え|解答)】?)\s*[:：]?\s*(.+)$/i);
+          if (ansMatch && current) {
+            const val = ansMatch[1].trim();
+            const res = resolveAnswerIndex(val, current.options, false, val);
             if (res.matched) {
               current.answerIndex = res.index;
               current._hasExplicitAnswer = true;
               current._syncStatus = "ok";
+            } else {
+              current._pendingRawAns = val;
             }
+            continue;
           }
-          continue;
-        }
 
-        const explicitQMatch = cleanNormForOpt.match(/^(?:【?(?:soal|no\.?|q\.?|問|問題|第)\s*(\d+)\s*(?:問)?】?)\s*[\.\):：]?\s*(.+)$/i);
-        if (explicitQMatch) {
-          startNewQuestion(Number(explicitQMatch[1]), explicitQMatch[2]);
-          continue;
-        }
+          // 8. Deteksi Opsi Jawaban (A. / B. / ① / ア.) — ambil teks dari rawLine agar karakter Jepang/furigana tetap asli
+          const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
+          const cleanRawForOpt = rawLine.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim();
 
-        const qNumMatch = cleanNormForOpt.match(/^[\*✓✔✅\s]*[\(]?(\d+)[\)\.]\s+(.+)/);
-        if (qNumMatch) {
-          const num = Number(qNumMatch[1]);
-          const body = qNumMatch[2].trim();
-          const looksLikeQuestion = /[？?]$|ですか[。．]?$|どれですか|何ですか|選んでください|正しいのは|誤っているのは/.test(body);
+          const optAlphaMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*[\(（]?([A-Ea-eＡ-Ｅ])[\)）\.\．\:：]\s+(.+)/);
+          const optCircledMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([①②③④⑤])\s*(.+)/);
+          const optKataMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([アイウエオ])[\.\)．）：:\s]+(.+)/);
 
-          if (current && current.options.length < 5 && num === current.options.length + 1 && !looksLikeQuestion && !(current.options.length >= 2 && num === current._origNum + 1)) {
+          if ((optAlphaMatch || optCircledMatch || optKataMatch) && current) {
+            const optText = stripOptionPrefix((optAlphaMatch ? optAlphaMatch[2] : (optCircledMatch ? optCircledMatch[2] : optKataMatch[2])).trim());
             if (hasCorrectMarker) {
               current.answerIndex = current.options.length;
               current._hasExplicitAnswer = true;
               current._syncStatus = "ok";
               current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
             }
-            current.options.push(stripOptionPrefix(body));
-          } else {
-            startNewQuestion(num, body);
+            current.options.push(optText);
+            if (current._pendingRawAns && !current._hasExplicitAnswer) {
+              const res = resolveAnswerIndex(current._pendingRawAns, current.options, false, current._pendingRawAns);
+              if (res.matched) {
+                current.answerIndex = res.index;
+                current._hasExplicitAnswer = true;
+                current._syncStatus = "ok";
+              }
+            }
+            continue;
           }
-          continue;
-        }
 
-        if (current) {
-          if (current.explanation) {
-            current.explanation += " " + rawLine;
-          } else if (current.options.length === 0) {
+          // 9. Lanjutan teks pertanyaan jika belum masuk opsi
+          if (current && current.options.length === 0) {
             current.question += " " + rawLine;
           }
         }
@@ -5123,11 +5285,27 @@ ${JSON.stringify(payload)}`;
       return questions;
     }
 
-    // ==================== 3. SMART WORD (.docx) IMPORT ====================
+    // ==================== 3. SMART WORD (.docx) IMPORT (TERMASUK GAMBAR & PEMBAHASAN MULTI-BARIS) ====================
     async function extractRichTextFromDocx(arrayBuffer) {
       const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer });
       const parser = new DOMParser();
       const docDom = parser.parseFromString(htmlRes.value || "", "text/html");
+
+      // Kompresi semua gambar tersemat di dalam Word secara paralel agar ringan untuk Firestore
+      const rawImgs = Array.from(docDom.querySelectorAll("img"));
+      const imageMap = {};
+      for (let idx = 0; idx < rawImgs.length; idx++) {
+        const imgEl = rawImgs[idx];
+        const src = imgEl.getAttribute("src") || "";
+        if (src.startsWith("data:image")) {
+          const marker = `[[DOCX_IMG_${idx}]]`;
+          const compressed = await compressImageDataUrl(src, 480, 0.68);
+          if (compressed) {
+            imageMap[marker] = compressed;
+            imgEl.setAttribute("data-marker", marker);
+          }
+        }
+      }
 
       const tables = Array.from(docDom.querySelectorAll("table"));
       const tableMatrix = [];
@@ -5154,16 +5332,23 @@ ${JSON.stringify(payload)}`;
               const txt = li.textContent.trim();
               if (!txt) return;
               const isBoldOnly = li.querySelector("strong, b, mark") && li.querySelector("strong, b, mark").textContent.trim() === txt;
-              const prefix = tag === "ol" ? `${idx + 1}. ` : "";
+              const prefix = tag === "ol" ? `${idx + 1}. ` : "- ";
               lines.push(`${prefix}${txt}${isBoldOnly ? " [BENAR]" : ""}`);
             });
           } else if (["p", "div", "h1", "h2", "h3", "h4"].includes(tag)) {
             const rawTxt = el.textContent.trim();
-            if (!rawTxt) return;
-            const boldEl = el.querySelector("strong, b, mark");
-            const isOptionLine = /^(?:[\(（]?[A-Ea-e1-4①-④][\)）\.\:：]\s+)/.test(normalizeFullwidth(rawTxt));
-            const isFullyMarked = isOptionLine && boldEl && boldEl.textContent.trim().length >= rawTxt.length * 0.85;
-            lines.push(isFullyMarked ? `${rawTxt} [BENAR]` : rawTxt);
+            if (rawTxt) {
+              const boldEl = el.querySelector("strong, b, mark");
+              const isOptionLine = /^(?:[\(（]?[A-Ea-e1-4①-④][\)）\.\:：]\s+)/.test(normalizeFullwidth(rawTxt));
+              const isFullyMarked = isOptionLine && boldEl && boldEl.textContent.trim().length >= rawTxt.length * 0.85;
+              lines.push(isFullyMarked ? `${rawTxt} [BENAR]` : rawTxt);
+            }
+            // Keluarkan marker gambar jika paragraf mengandung gambar ilustrasi
+            el.querySelectorAll("img[data-marker]").forEach(imgEl => {
+              lines.push(imgEl.getAttribute("data-marker"));
+            });
+          } else if (tag === "img" && el.getAttribute("data-marker")) {
+            lines.push(el.getAttribute("data-marker"));
           }
         });
       };
@@ -5172,7 +5357,8 @@ ${JSON.stringify(payload)}`;
       const rawFallback = (await window.mammoth.extractRawText({ arrayBuffer })).value || "";
       return {
         structuredText: lines.length > 0 ? lines.join("\n") : rawFallback,
-        tableMatrix
+        tableMatrix,
+        imageMap
       };
     }
 
@@ -5187,27 +5373,45 @@ ${JSON.stringify(payload)}`;
         return;
       }
       try {
+        setAiImportProgress(true, "Membaca struktur Word (.docx) & mengompresi gambar ilustrasi...", 20);
         const arrayBuffer = await file.arrayBuffer();
-        const { structuredText, tableMatrix } = await extractRichTextFromDocx(arrayBuffer);
+        const { structuredText, tableMatrix, imageMap } = await extractRichTextFromDocx(arrayBuffer);
+
+        const parseLocalWord = () => {
+          let parsed = tableMatrix.length >= 2 ? parseExcelMatrixLocally(tableMatrix) : [];
+          if (parsed.length === 0) {
+            parsed = parsePlainTextToQuestions(structuredText, "Word", imageMap);
+          }
+          return parsed;
+        };
 
         if (shouldUseAi(forceAi)) {
-          const aiQuestions = await extractQuestionsWithAI(structuredText, "Word (.docx)");
-          setAiImportProgress(false);
-          if (aiQuestions.length === 0) {
-            showToast("AI tidak menemukan soal pilihan ganda yang valid di file Word ini.", "warning");
-            return;
+          try {
+            const aiQuestions = await extractQuestionsWithAI(structuredText, "Word (.docx)", imageMap);
+            setAiImportProgress(false);
+            if (aiQuestions.length > 0) {
+              stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+              renderImportPreview();
+              const imgCount = aiQuestions.filter(q => q.imageUrl).length;
+              showToast(`${aiQuestions.length} soal Word${imgCount > 0 ? ` (${imgCount} bergambar)` : ''} berhasil disinkronkan dengan Gemini AI!`, "success");
+              return;
+            }
+          } catch (aiErr) {
+            setAiImportProgress(false);
+            const fallback = parseLocalWord();
+            if (fallback.length > 0) {
+              stagedImportQuestions = [...stagedImportQuestions, ...fallback];
+              renderImportPreview();
+              const imgCount = fallback.filter(q => q.imageUrl).length;
+              showToast(`AI sedang terkendala (${aiErr.message}). Dialihkan otomatis ke Smart Parser Lokal: ${fallback.length} soal${imgCount > 0 ? ` & ${imgCount} gambar` : ''} berhasil dimuat!`, "warning");
+              return;
+            }
+            throw aiErr;
           }
-          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
-          renderImportPreview();
-          showToast(`${aiQuestions.length} soal Word berhasil disinkronkan dengan Gemini AI!`, "success");
-          return;
         }
 
-        let parsed = tableMatrix.length >= 2 ? parseExcelMatrixLocally(tableMatrix) : [];
-        if (parsed.length === 0) {
-          parsed = parsePlainTextToQuestions(structuredText, "Word");
-        }
-
+        setAiImportProgress(false);
+        const parsed = parseLocalWord();
         if (parsed.length === 0) {
           showToast("Pola soal di Word belum terbaca parser lokal. Klik tombol 'AI Sync' agar Gemini AI mengekstrak & menyinkronkannya.", "warning");
           return;
@@ -5215,7 +5419,8 @@ ${JSON.stringify(payload)}`;
         stagedImportQuestions = [...stagedImportQuestions, ...parsed];
         renderImportPreview();
         const warnCount = parsed.filter(q => q._syncStatus === "warn").length;
-        showToast(`${parsed.length} soal diekstrak dari Word${warnCount > 0 ? ` (${warnCount} perlu cek kunci)` : ' & tersinkron'}.`, warnCount > 0 ? "warning" : "success");
+        const imgCount = parsed.filter(q => q.imageUrl).length;
+        showToast(`${parsed.length} soal diekstrak dari Word${imgCount > 0 ? ` (${imgCount} gambar)` : ''}${warnCount > 0 ? ` · ${warnCount} perlu cek kunci` : ' & tersinkron lengkap!'}.`, warnCount > 0 ? "warning" : "success");
       } catch (err) {
         setAiImportProgress(false);
         showToast("Gagal membaca Word: " + err.message, "error");
@@ -5285,21 +5490,33 @@ ${JSON.stringify(payload)}`;
         const isLikelyScanned = fullText.replace(/\s+/g, "").length < (pdf.numPages * 25);
 
         if (shouldUseAi(forceAi)) {
-          let aiQuestions = [];
-          if (isLikelyScanned) {
-            aiQuestions = await extractScannedPdfWithAiVision(pdf);
-          } else {
-            aiQuestions = await extractQuestionsWithAI(fullText, "PDF");
+          try {
+            let aiQuestions = [];
+            if (isLikelyScanned) {
+              aiQuestions = await extractScannedPdfWithAiVision(pdf);
+            } else {
+              aiQuestions = await extractQuestionsWithAI(fullText, "PDF");
+            }
+            setAiImportProgress(false);
+            if (aiQuestions.length > 0) {
+              stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+              renderImportPreview();
+              showToast(`${aiQuestions.length} soal PDF berhasil disinkronkan dengan Gemini AI!`, "success");
+              return;
+            }
+          } catch (aiErr) {
+            setAiImportProgress(false);
+            if (!isLikelyScanned) {
+              const fallback = parsePlainTextToQuestions(fullText, "PDF");
+              if (fallback.length > 0) {
+                stagedImportQuestions = [...stagedImportQuestions, ...fallback];
+                renderImportPreview();
+                showToast(`AI sedang terkendala (${aiErr.message}). Dialihkan otomatis ke Smart Parser Lokal: ${fallback.length} soal dimuat!`, "warning");
+                return;
+              }
+            }
+            throw aiErr;
           }
-          setAiImportProgress(false);
-          if (aiQuestions.length === 0) {
-            showToast("AI tidak menemukan soal pilihan ganda yang valid di PDF ini.", "warning");
-            return;
-          }
-          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
-          renderImportPreview();
-          showToast(`${aiQuestions.length} soal PDF berhasil disinkronkan dengan Gemini AI!`, "success");
-          return;
         }
 
         if (isLikelyScanned) {
