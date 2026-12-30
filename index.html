@@ -410,13 +410,17 @@
     <header class="bg-[#5c822c] text-white shadow-md sticky top-0 z-30 w-full">
       <div class="w-full px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="hidden sm:inline-block text-xs font-extrabold bg-black/20 px-2.5 py-1 rounded-md tracking-wide">Nara Academy</span>
+          <!-- Tombol Garis 3 (Buka/Tutup Navigasi Soal di HP & Minimize di Desktop) -->
+          <button type="button" id="btn-toggle-cbt-sidebar" onclick="toggleCbtSidebar()" class="p-2 bg-white/15 hover:bg-white/25 rounded-lg border border-white/25 transition shrink-0 flex items-center justify-center" title="Buka / Sembunyikan Navigasi Soal" aria-label="Menu Navigasi Soal">
+            <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+          <span class="hidden sm:inline-block text-xs font-extrabold bg-black/20 px-2.5 py-1 rounded-md tracking-wide shrink-0">Nara Academy</span>
           <span id="cbt-header-title" class="font-bold text-sm sm:text-base truncate">Kisi-kisi CBT SSW 物流倉庫 · Paket 1</span>
           <span class="hidden lg:inline text-green-200">&bull;</span>
-          <span id="cbt-header-type" class="hidden lg:inline text-xs bg-white/15 px-2 py-0.5 rounded">Soal Bergambar</span>
+          <span id="cbt-header-type" class="hidden lg:inline text-xs bg-white/15 px-2 py-0.5 rounded shrink-0">Soal Bergambar</span>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
           <!-- Font Size Controls -->
           <div class="hidden sm:flex items-center bg-black/20 rounded-lg p-0.5 border border-white/15">
             <button type="button" onclick="adjustCbtFontSize(-0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white/20 rounded transition" title="Perkecil Teks">A-</button>
@@ -430,15 +434,15 @@
           </div>
 
           <!-- Countdown Timer -->
-          <div class="flex items-center gap-1.5 bg-white text-[#4e6f24] font-mono font-bold text-sm px-3 py-1 rounded-lg shadow-sm">
-            <i data-lucide="clock" class="w-4 h-4"></i>
+          <div class="flex items-center gap-1.5 bg-white text-[#4e6f24] font-mono font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1 rounded-lg shadow-sm">
+            <i data-lucide="clock" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
             <span id="cbt-timer">40:00</span>
           </div>
 
-          <!-- Soal Counter -->
-          <div id="cbt-q-indicator" class="font-bold text-sm sm:text-base bg-[#4e6f24] px-3 py-1 rounded-lg border border-white/20">
+          <!-- Soal Counter (Bisa diklik untuk buka navigasi) -->
+          <button type="button" id="cbt-q-indicator" onclick="toggleCbtSidebar()" class="font-bold text-xs sm:text-base bg-[#4e6f24] hover:bg-[#3f5b1c] px-2.5 sm:px-3 py-1 rounded-lg border border-white/20 transition cursor-pointer" title="Klik untuk membuka Navigasi Soal">
             Soal 1 / 5
-          </div>
+          </button>
 
           <!-- Fullscreen Toggle -->
           <button type="button" onclick="toggleGlobalFullscreen()" class="btn-fs-toggle p-1.5 bg-white/15 hover:bg-white/25 rounded-lg border border-white/20 transition" title="Layar Penuh">
@@ -448,16 +452,30 @@
       </div>
     </header>
 
+    <!-- Backdrop Gelap untuk Drawer Navigasi di HP/Tablet -->
+    <div id="cbt-sidebar-backdrop" onclick="closeCbtSidebar()" class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
+
     <!-- Main CBT Body Full-Width -->
-    <main class="flex-1 w-full px-3 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row gap-4 sm:gap-5">
-      <!-- Left Panel: Grid Navigasi Nomor Soal 4 Kolom -->
-      <aside class="w-full lg:w-64 shrink-0 flex flex-col gap-3">
+    <main class="flex-1 w-full px-3 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row gap-4 sm:gap-5 relative">
+      <!-- Left Panel: Drawer (HP/Tablet) & Collapsible Sidebar (Desktop) -->
+      <aside id="cbt-sidebar-aside" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-[#f4f6f4] p-3.5 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out overflow-y-auto flex flex-col gap-3 lg:static lg:z-auto lg:w-64 lg:max-w-none lg:bg-transparent lg:p-0 lg:shadow-none lg:transform-none lg:translate-x-0 lg:overflow-visible shrink-0">
+        <!-- Header Khusus Drawer HP/Tablet -->
+        <div class="flex items-center justify-between bg-[#5c822c] text-white px-3.5 py-2.5 rounded-xl shadow-sm lg:hidden">
+          <div class="flex items-center gap-2 font-bold text-sm">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span>Menu & Navigasi Soal</span>
+          </div>
+          <button type="button" onclick="closeCbtSidebar()" class="p-1 rounded-lg bg-white/15 hover:bg-white/25 transition" title="Tutup Menu" aria-label="Tutup Menu">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3.5 space-y-3">
           <div class="flex items-center justify-between border-b pb-2">
             <span class="text-xs font-bold text-gray-700 uppercase tracking-wide">Navigasi Soal</span>
             <span id="cbt-answered-summary" class="text-[11px] font-semibold text-[#5c822c]">0/5 Terjawab</span>
           </div>
-          <div id="cbt-nav-grid" class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-4 gap-1.5"></div>
+          <div id="cbt-nav-grid" class="grid grid-cols-5 lg:grid-cols-4 gap-1.5 max-h-[45vh] overflow-y-auto pr-1"></div>
           <div class="grid grid-cols-2 gap-1.5 pt-2 border-t text-[11px] text-gray-600">
             <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-[#5c822c] inline-block"></span> Terjawab</div>
             <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-white border-2 border-[#5c822c] inline-block"></span> Aktif</div>
@@ -473,18 +491,26 @@
             <p id="cbt-student-name" class="font-bold text-gray-800 truncate">-</p>
             <p id="cbt-student-id" class="text-gray-500 truncate">-</p>
           </div>
+          <!-- Pengatur Ukuran Teks di HP -->
+          <div class="flex sm:hidden items-center justify-between bg-gray-50 border rounded-lg px-2.5 py-1.5">
+            <span class="text-gray-600 font-semibold">Ukuran Huruf</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="adjustCbtFontSize(-0.1)" class="px-2.5 py-1 bg-white border rounded font-bold text-gray-700">A-</button>
+              <button type="button" onclick="adjustCbtFontSize(0.1)" class="px-2.5 py-1 bg-white border rounded font-bold text-gray-700">A+</button>
+            </div>
+          </div>
           <button type="button" id="btn-toggle-furigana" onclick="toggleFurigana()" class="w-full py-2 px-3 bg-[#eef4e6] hover:bg-[#dfebd0] text-[#4e6f24] font-semibold rounded-lg border border-[#cde0b5] flex items-center justify-center gap-1.5 transition">
             <i data-lucide="languages" class="w-3.5 h-3.5"></i>
             <span id="furigana-btn-label">Sembunyikan Furigana</span>
           </button>
-          <button type="button" onclick="confirmFinishExam()" class="w-full py-2.5 px-3 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="closeCbtSidebar(); confirmFinishExam();" class="w-full py-2.5 px-3 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition">
             <i data-lucide="send" class="w-3.5 h-3.5"></i> Selesai & Kumpulkan
           </button>
         </div>
       </aside>
 
       <!-- Right Panel: Area Soal Utama -->
-      <section id="cbt-question-container" class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 flex flex-col justify-between">
+      <section id="cbt-question-container" class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 flex flex-col justify-between min-w-0">
         <div class="space-y-5">
           <!-- Banner Instruksi Biru Muda -->
           <div id="cbt-instruction-box" class="bg-[#d9edf7] border border-[#bce8f1] rounded-lg px-4 py-3 text-gray-900 text-sm sm:text-base font-medium jp-text"></div>
@@ -501,18 +527,18 @@
 
         <!-- Bottom Navigation Bar -->
         <div class="mt-8 pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-40 text-gray-800 font-semibold rounded-lg text-sm flex items-center gap-1.5 transition">
+          <button type="button" id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-3.5 sm:px-4 py-2.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-40 text-gray-800 font-semibold rounded-lg text-xs sm:text-sm flex items-center gap-1.5 transition">
             <i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya
           </button>
 
           <div class="flex items-center gap-2">
             <span class="hidden xl:inline text-[11px] text-gray-400 mr-2">Shortcut: Tombol 1-4 (Pilih) · ← / → (Navigasi)</span>
-            <button type="button" id="btn-flag-q" onclick="toggleFlagCurrent()" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold rounded-lg text-sm flex items-center gap-1.5 transition">
+            <button type="button" id="btn-flag-q" onclick="toggleFlagCurrent()" class="px-3 sm:px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold rounded-lg text-xs sm:text-sm flex items-center gap-1.5 transition">
               <i data-lucide="flag" class="w-4 h-4"></i> <span id="flag-btn-label">Tandai Ragu-ragu</span>
             </button>
           </div>
 
-          <button type="button" id="btn-next-q" onclick="navigateQuestion(1)" class="px-5 py-2.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold rounded-lg text-sm flex items-center gap-1.5 shadow-sm transition">
+          <button type="button" id="btn-next-q" onclick="navigateQuestion(1)" class="px-4 sm:px-5 py-2.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold rounded-lg text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition">
             Berikutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -1839,6 +1865,9 @@
       document.getElementById("cbt-question-container").classList.remove("hide-furigana");
       document.getElementById("furigana-btn-label").textContent = "Sembunyikan Furigana";
 
+      closeCbtSidebar();
+      const asideReset = document.getElementById("cbt-sidebar-aside");
+      if (asideReset) asideReset.classList.remove("lg:hidden");
       showView("view-exam-room");
       renderCurrentQuestion();
       renderNavGrid();
@@ -1982,10 +2011,45 @@
       renderNavGrid();
     }
 
+    function toggleCbtSidebar() {
+      const aside = document.getElementById("cbt-sidebar-aside");
+      const backdrop = document.getElementById("cbt-sidebar-backdrop");
+      if (!aside) return;
+
+      if (window.innerWidth >= 1024) {
+        // Mode Desktop: minimize / tampilkan kembali sidebar kiri
+        aside.classList.toggle("lg:hidden");
+      } else {
+        // Mode HP / Tablet: buka / tutup drawer dari kiri
+        const isClosed = aside.classList.contains("-translate-x-full");
+        if (isClosed) {
+          aside.classList.remove("-translate-x-full");
+          aside.classList.add("translate-x-0");
+          if (backdrop) backdrop.classList.remove("hidden");
+        } else {
+          closeCbtSidebar();
+        }
+      }
+    }
+
+    function closeCbtSidebar() {
+      const aside = document.getElementById("cbt-sidebar-aside");
+      const backdrop = document.getElementById("cbt-sidebar-backdrop");
+      if (aside) {
+        aside.classList.add("-translate-x-full");
+        aside.classList.remove("translate-x-0");
+      }
+      if (backdrop) backdrop.classList.add("hidden");
+    }
+
     function jumpToQuestion(idx) {
       currentQIndex = idx;
       renderCurrentQuestion();
       renderNavGrid();
+      if (window.innerWidth < 1024) {
+        closeCbtSidebar();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     function navigateQuestion(delta) {
@@ -1998,6 +2062,9 @@
         currentQIndex = next;
         renderCurrentQuestion();
         renderNavGrid();
+        if (window.innerWidth < 1024) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
       }
     }
 
@@ -3052,6 +3119,8 @@
     // ==================== EXPOSE FUNCTIONS TO WINDOW (WAJIB UNTUK MODULE) ====================
     Object.assign(window, {
       toggleGlobalFullscreen,
+      toggleCbtSidebar,
+      closeCbtSidebar,
       adjustCbtFontSize,
       switchLoginTab,
       fillToken,
