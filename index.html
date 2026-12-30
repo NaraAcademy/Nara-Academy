@@ -739,89 +739,235 @@
         <div id="admin-questions-list" class="space-y-3"></div>
       </section>
 
-      <!-- ===== ADMIN TAB 3: IMPORT SOAL MULTI-FORMAT ===== -->
+      <!-- ===== ADMIN TAB 3: IMPORT SOAL MULTI-FORMAT (AI SYNC PRO) ===== -->
       <section id="admin-panel-import" class="admin-panel hidden space-y-5">
+        <!-- Top Target Exam & Template Bar -->
         <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-1 min-w-[240px]">
             <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Target Paket Ujian:</label>
             <select id="import-exam-select" class="flex-1 max-w-md px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
           </div>
-          <div class="flex gap-2">
-            <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-lg flex items-center gap-1.5">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download Template Excel
             </button>
-            <button type="button" onclick="exportCurrentExamJSON()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 border text-xs font-bold rounded-lg flex items-center gap-1.5">
+            <button type="button" onclick="exportCurrentExamJSON()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 border text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-4 h-4"></i> Export JSON Paket
             </button>
           </div>
         </div>
 
+        <!-- AI Auto-Sync Engine Banner (Gemini AI + Smart Verification) -->
+        <div class="bg-gradient-to-r from-[#eef4e6] via-white to-sky-50 border-2 border-[#5c822c]/40 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-[#5c822c] text-white flex items-center justify-center shadow-sm shrink-0">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-sm sm:text-base text-gray-900 flex flex-wrap items-center gap-2">
+                  <span>Mesin AI Auto-Sync Soal &amp; Kunci Jawaban</span>
+                  <span id="ai-import-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Mode Smart Parser Lokal</span>
+                </h3>
+                <p class="text-xs text-gray-600 mt-0.5">
+                  Menyelaraskan soal, opsi, kunci jawaban (termasuk kunci terpisah / 解答一覧), pembahasan, furigana, hingga PDF scan agar tidak asinkron.
+                </p>
+              </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-[#5c822c]/30 shadow-sm cursor-pointer">
+              <input type="checkbox" id="ai-import-enabled" onchange="handleAiImportToggle()" class="w-4 h-4 accent-[#5c822c]" />
+              <span class="text-xs font-bold text-[#4e6f24]">Gunakan Gemini AI saat Import</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end pt-1">
+            <div class="lg:col-span-5">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">
+                Gemini API Key (Gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[#5c822c] underline">aistudio.google.com</a>)
+              </label>
+              <div class="flex gap-1.5">
+                <input type="password" id="ai-import-api-key" placeholder="Tempel AIza... (aman, tersimpan hanya di browser ini)" class="flex-1 px-3 py-2 border rounded-lg text-xs font-mono bg-white focus:ring-2 focus:ring-[#5c822c] outline-none" />
+                <button type="button" onclick="saveAiImportConfig()" class="px-3 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shrink-0 transition">Simpan Key</button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-3">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Model AI</label>
+              <select id="ai-import-model" onchange="saveAiImportConfig(true)" class="w-full px-2.5 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Akurat &amp; Cepat)</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Dokumen Rumit)</option>
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash (Alternatif)</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-wrap items-center gap-3 bg-white/80 px-3 py-2 rounded-lg border text-[11px] text-gray-700">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="ai-opt-furigana" checked class="accent-[#5c822c]" />
+                <span>Pertahankan Furigana</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="ai-opt-verify-ans" checked class="accent-[#5c822c]" />
+                <span>Verifikasi &amp; Auto-Fix Kunci</span>
+              </label>
+              <button type="button" onclick="testGeminiApiKey()" class="ml-auto text-[#5c822c] hover:underline font-bold">Tes Koneksi AI</button>
+            </div>
+          </div>
+
+          <!-- Progress Bar Proses AI / Ekstraksi -->
+          <div id="ai-import-progress" class="hidden bg-white border border-[#5c822c]/30 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="ai-import-progress-text" class="font-bold text-[#4e6f24] flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#5c822c] animate-ping"></span>
+                Memproses sinkronisasi soal dengan AI...
+              </span>
+              <span id="ai-import-progress-pct" class="font-mono font-bold text-[#5c822c]">0%</span>
+            </div>
+            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div id="ai-import-progress-bar" class="h-full bg-[#5c822c] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- 4 Import Method Cards -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- 1. Script / JSON -->
-          <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
-                <i data-lucide="code-2" class="w-4 h-4 text-[#5c822c]"></i> 1. Import Script / JSON
-              </h3>
-              <button type="button" onclick="fillSampleJSON()" class="text-xs text-[#5c822c] hover:underline font-semibold">Isi Contoh JSON</button>
+          <!-- 1. Script / JSON / Apps Script / Teks Bebas -->
+          <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3 flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
+                  <i data-lucide="code-2" class="w-4 h-4 text-[#5c822c]"></i> 1. Import Script / JSON / Apps Script / Teks
+                </h3>
+                <button type="button" onclick="fillSampleJSON()" class="text-xs text-[#5c822c] hover:underline font-semibold shrink-0">Isi Contoh JSON</button>
+              </div>
+              <p class="text-[11px] text-gray-500">
+                Mendukung <strong>JSON</strong> (0-based/1-based/huruf A-D), <strong>Google Apps Script</strong> (<code>Code.gs</code>), maupun <strong>copy-paste teks soal &amp; kunci jawaban</strong> langsung.
+              </p>
+              <textarea id="import-json-input" rows="5" placeholder='Tempel JSON, kode Google Apps Script (Code.gs), atau teks soal mentah di sini...' class="w-full p-3 border rounded-lg font-mono text-xs focus:ring-2 focus:ring-[#5c822c] outline-none"></textarea>
             </div>
-            <textarea id="import-json-input" rows="5" placeholder='[{"instruction":"正(ただ)しいものを...","question":"...","options":["A","B","C"],"answerIndex":0,"explanation":"..."}]' class="w-full p-3 border rounded-lg font-mono text-xs focus:ring-2 focus:ring-[#5c822c] outline-none"></textarea>
-            <button type="button" onclick="parseJSONImport()" class="w-full py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg transition">Parse Script / JSON ke Preview</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="parseJSONImport(false)" class="flex-1 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg transition">Parse Otomatis ke Preview</button>
+              <button type="button" onclick="parseJSONImport(true)" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 transition" title="Sinkronisasi paksa menggunakan Gemini AI">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Sync
+              </button>
+            </div>
           </div>
 
           <!-- 2. Excel (.xlsx / .csv) -->
           <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3 flex flex-col justify-between">
-            <div class="space-y-2">
+            <div class="space-y-2.5">
               <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> 2. Import Excel (.xlsx / .csv)
               </h3>
-              <p class="text-xs text-gray-500">Gunakan kolom: <code>instruksi, pertanyaan, opsi_1, opsi_2, opsi_3, opsi_4, jawaban_benar (1-4), pembahasan, gambar_url</code>.</p>
+              <p class="text-xs text-gray-500">
+                Auto-deteksi header untuk <strong>Template CBT</strong>, <strong>Template Wayground/Quizizz</strong>, maupun tabel bebas. Kunci jawaban otomatis dikenali baik berupa <code>1-4</code>, <code>A-D</code>, <code>①-④</code>, atau teks opsi.
+              </p>
               <input type="file" id="import-excel-file" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border rounded-lg p-1.5" />
             </div>
-            <button type="button" onclick="parseExcelImport()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">Baca File Excel ke Preview</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="parseExcelImport(false)" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">Baca Excel (Auto-Sync)</button>
+              <button type="button" onclick="parseExcelImport(true)" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 transition" title="Baca &amp; sinkronkan kolom dengan Gemini AI">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Sync
+              </button>
+            </div>
           </div>
 
           <!-- 3. Word (.docx) -->
           <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3 flex flex-col justify-between">
-            <div class="space-y-2">
+            <div class="space-y-2.5">
               <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
                 <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i> 3. Import Word (.docx)
               </h3>
-              <p class="text-xs text-gray-500">Format otomatis mendeteksi soal bernomor (<code>1. Pertanyaan...</code>), opsi (<code>A. / 1. ...</code>), dan <code>Jawaban: A/1</code>.</p>
+              <p class="text-xs text-gray-500">
+                Membaca struktur paragraf, <strong>tabel Word</strong>, <strong>jawaban ditebalkan/highlight</strong>, opsi <code>A-D / 1-4 / ①-④</code>, serta <strong>kunci jawaban terpisah</strong> di bagian akhir dokumen.
+              </p>
               <input type="file" id="import-word-file" accept=".docx" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border rounded-lg p-1.5" />
             </div>
-            <button type="button" onclick="parseWordImport()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">Ekstrak Word (.docx) ke Preview</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="parseWordImport(false)" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">Ekstrak Word (.docx)</button>
+              <button type="button" onclick="parseWordImport(true)" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 transition" title="Ekstrak &amp; sinkronkan dengan Gemini AI">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Sync
+              </button>
+            </div>
           </div>
 
           <!-- 4. PDF (.pdf) -->
           <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3 flex flex-col justify-between">
-            <div class="space-y-2">
+            <div class="space-y-2.5">
               <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
-                <i data-lucide="file-type" class="w-4 h-4 text-red-600"></i> 4. Import PDF (.pdf)
+                <i data-lucide="file-type" class="w-4 h-4 text-red-600"></i> 4. Import PDF (.pdf) — Teks &amp; Scan AI Vision
               </h3>
-              <p class="text-xs text-gray-500">Mengekstrak teks dari dokumen PDF berbasis teks, memisahkan nomor soal dan opsi secara otomatis.</p>
+              <p class="text-xs text-gray-500">
+                Rekonstruksi baris presisi koordinat X/Y (anti teks terpecah untuk huruf Jepang/furigana). Jika PDF berupa <strong>scan gambar</strong>, mode <strong>AI Sync</strong> otomatis membacanya dengan AI Vision.
+              </p>
               <input type="file" id="import-pdf-file" accept=".pdf" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 border rounded-lg p-1.5" />
             </div>
-            <button type="button" onclick="parsePDFImport()" class="w-full py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition">Ekstrak PDF ke Preview</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="parsePDFImport(false)" class="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition">Ekstrak PDF</button>
+              <button type="button" onclick="parsePDFImport(true)" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 transition" title="Ekstrak teks/scan PDF dengan Gemini AI">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Sync
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Shared Preview Panel -->
+        <!-- Shared Interactive Preview & Synchronization Audit Panel -->
         <div id="import-preview-box" class="hidden bg-white p-5 rounded-xl shadow-sm border-2 border-[#5c822c] space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
             <div>
-              <h3 class="font-bold text-base text-[#4e6f24]">Preview & Koreksi Hasil Import (<span id="import-preview-count">0</span> Soal)</h3>
-              <p class="text-xs text-gray-500">Periksa soal sebelum disimpan ke paket ujian</p>
+              <h3 class="font-bold text-base text-[#4e6f24] flex flex-wrap items-center gap-2">
+                <span>Preview, Audit &amp; Sinkronisasi Soal (<span id="import-preview-count">0</span> Soal)</span>
+                <span id="import-sync-ok-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800">0 Tersinkron</span>
+                <span id="import-sync-warn-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0 Perlu Cek</span>
+              </h3>
+              <p class="text-xs text-gray-500 mt-0.5">Klik langsung pada pilihan jawaban untuk mengubah kunci benar, atau gunakan Audit AI &amp; Sinkron Kunci Terpisah.</p>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="clearImportPreview()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg">Batal</button>
-              <button type="button" onclick="saveImportedQuestions()" class="px-4 py-1.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="import-save-mode" class="px-2.5 py-1.5 border rounded-lg text-xs font-semibold bg-gray-50 outline-none">
+                <option value="append">Tambahkan ke Paket</option>
+                <option value="replace">Ganti Semua Soal Paket</option>
+              </select>
+              <button type="button" onclick="clearImportPreview()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg transition">Batal</button>
+              <button type="button" onclick="saveImportedQuestions()" class="px-4 py-1.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5 transition">
                 <i data-lucide="save" class="w-4 h-4"></i> Simpan ke Paket Ujian
               </button>
             </div>
           </div>
-          <div id="import-preview-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+
+          <!-- Toolbar Sinkronisasi Lanjutan di Preview -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-3 rounded-xl border text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="runAiAuditOnStaged()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Audit &amp; Sinkronisasi Ulang dengan AI
+              </button>
+              <button type="button" onclick="toggleSeparateKeyPanel()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Tempel Kunci Jawaban Terpisah
+              </button>
+              <button type="button" onclick="autoCleanStagedOptions()" class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border font-bold rounded-lg transition">
+                Rapikan Nomor/Duplikat
+              </button>
+            </div>
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-gray-700">
+              <input type="checkbox" id="import-filter-warnings" onchange="renderImportPreview()" class="accent-amber-600" />
+              <span>Tampilkan yang perlu dicek saja</span>
+            </label>
+          </div>
+
+          <!-- Panel Tempel Kunci Jawaban Terpisah (Anti-Asinkron by Nomor Soal) -->
+          <div id="separate-key-panel" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-900">Tempel Kunci Jawaban Terpisah (Format bebas: <code>1.A 2.C 3.B</code>, <code>1) 2, 2) 1</code>, <code>問1: ③</code>, atau daftar huruf ke bawah)</span>
+              <button type="button" onclick="toggleSeparateKeyPanel()" class="text-xs text-sky-700 hover:underline font-bold">Tutup</button>
+            </div>
+            <textarea id="separate-key-input" rows="3" placeholder="Contoh: 1. A, 2. C, 3. B, 4. D atau 1. 2&#10;2. 1&#10;3. 3" class="w-full p-2.5 border rounded-lg text-xs font-mono bg-white outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="applySeparateAnswerKey()" class="px-4 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition">
+                Terapkan &amp; Sinkronkan Kunci Jawaban
+              </button>
+            </div>
+          </div>
+
+          <div id="import-preview-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
         </div>
       </section>
 
@@ -3352,7 +3498,7 @@
 
       if (tabName === "exams") renderAdminExams();
       if (tabName === "questions") { populateExamSelects(); renderBankQuestions(); }
-      if (tabName === "import") populateExamSelects();
+      if (tabName === "import") { populateExamSelects(); initAiImportUI(); }
       if (tabName === "monitor") { populateExamSelects(); renderMonitorTable(); }
       if (tabName === "settings") applySettingsToUI();
       if (window.lucide) window.lucide.createIcons();
@@ -3711,34 +3857,743 @@
       });
     }
 
-    // ==================== MULTI-FORMAT IMPORTER ====================
+    // ==================== MULTI-FORMAT IMPORTER (AI AUTO-SYNC PRO) ====================
+    const AI_IMPORT_LS_KEY = "nara_cbt_ai_import_cfg_v1";
+    const DEFAULT_Q_INSTRUCTION = "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.";
+
+    function loadAiImportConfig() {
+      try {
+        const raw = localStorage.getItem(AI_IMPORT_LS_KEY);
+        if (!raw) return { apiKey: "", model: "gemini-2.5-flash", enabled: false };
+        return { apiKey: "", model: "gemini-2.5-flash", enabled: false, ...JSON.parse(raw) };
+      } catch (_) {
+        return { apiKey: "", model: "gemini-2.5-flash", enabled: false };
+      }
+    }
+
+    function initAiImportUI() {
+      const cfg = loadAiImportConfig();
+      const keyEl = document.getElementById("ai-import-api-key");
+      const modelEl = document.getElementById("ai-import-model");
+      const enEl = document.getElementById("ai-import-enabled");
+      if (keyEl) keyEl.value = cfg.apiKey || "";
+      if (modelEl && cfg.model) modelEl.value = cfg.model;
+      if (enEl) enEl.checked = !!cfg.enabled && !!cfg.apiKey;
+      updateAiImportBadge();
+    }
+
+    function updateAiImportBadge() {
+      const badge = document.getElementById("ai-import-status-badge");
+      if (!badge) return;
+      const cfg = loadAiImportConfig();
+      if (cfg.apiKey && cfg.enabled) {
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#5c822c] text-white";
+        badge.textContent = `AI Sync Aktif (${cfg.model})`;
+      } else if (cfg.apiKey) {
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800";
+        badge.textContent = "API Key Siap (Klik tombol AI Sync)";
+      } else {
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800";
+        badge.textContent = "Mode Smart Parser Lokal";
+      }
+    }
+
+    function saveAiImportConfig(silent = false) {
+      const keyEl = document.getElementById("ai-import-api-key");
+      const modelEl = document.getElementById("ai-import-model");
+      const enEl = document.getElementById("ai-import-enabled");
+      const apiKey = keyEl ? keyEl.value.trim() : "";
+      const model = modelEl ? modelEl.value : "gemini-2.5-flash";
+      let enabled = enEl ? enEl.checked : false;
+      if (apiKey && !silent && enEl) {
+        enabled = true;
+        enEl.checked = true;
+      }
+      if (!apiKey) {
+        enabled = false;
+        if (enEl) enEl.checked = false;
+      }
+      try {
+        localStorage.setItem(AI_IMPORT_LS_KEY, JSON.stringify({ apiKey, model, enabled }));
+      } catch (_) {}
+      updateAiImportBadge();
+      if (!silent) {
+        showToast(apiKey ? "Gemini API Key tersimpan aman di browser ini. AI Auto-Sync aktif!" : "API Key dihapus. Beralih ke Smart Parser Lokal.", "success");
+      }
+    }
+
+    function handleAiImportToggle() {
+      const keyEl = document.getElementById("ai-import-api-key");
+      const enEl = document.getElementById("ai-import-enabled");
+      if (enEl && enEl.checked && (!keyEl || !keyEl.value.trim())) {
+        enEl.checked = false;
+        showToast("Masukkan Gemini API Key terlebih dahulu untuk mengaktifkan AI Auto-Sync.", "warning");
+        if (keyEl) keyEl.focus();
+        return;
+      }
+      saveAiImportConfig(true);
+    }
+
+    function setAiImportProgress(visible, text = "", pct = 0) {
+      const box = document.getElementById("ai-import-progress");
+      const txt = document.getElementById("ai-import-progress-text");
+      const pctEl = document.getElementById("ai-import-progress-pct");
+      const bar = document.getElementById("ai-import-progress-bar");
+      if (!box) return;
+      box.classList.toggle("hidden", !visible);
+      if (txt && text) {
+        txt.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-[#5c822c] animate-ping shrink-0"></span> ${escapeHtml(text)}`;
+      }
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (pctEl) pctEl.textContent = `${clamped}%`;
+      if (bar) bar.style.width = `${clamped}%`;
+    }
+
+    async function callGeminiAPI(parts, temperature = 0.1) {
+      const cfg = loadAiImportConfig();
+      const apiKey = (document.getElementById("ai-import-api-key")?.value || cfg.apiKey || "").trim();
+      if (!apiKey) {
+        throw new Error("Gemini API Key belum diisi. Tempel API Key gratis dari aistudio.google.com lalu klik Simpan Key.");
+      }
+      const primaryModel = document.getElementById("ai-import-model")?.value || cfg.model || "gemini-2.5-flash";
+      const fallbackModels = [primaryModel, "gemini-2.5-flash", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
+
+      let lastErr = null;
+      for (const modelName of fallbackModels) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              generationConfig: {
+                temperature,
+                responseMimeType: "application/json"
+              }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            const msg = data?.error?.message || `HTTP ${res.status}`;
+            if (res.status === 400 || res.status === 403) {
+              throw new Error(msg);
+            }
+            lastErr = new Error(msg);
+            continue;
+          }
+          const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "";
+          if (!rawText.trim()) {
+            lastErr = new Error("Respons AI kosong.");
+            continue;
+          }
+          return rawText;
+        } catch (err) {
+          lastErr = err;
+          if (String(err.message || "").toLowerCase().includes("api key")) throw err;
+        }
+      }
+      throw lastErr || new Error("Gagal menghubungi server Gemini AI.");
+    }
+
+    async function testGeminiApiKey() {
+      const keyEl = document.getElementById("ai-import-api-key");
+      if (!keyEl || !keyEl.value.trim()) {
+        showToast("Masukkan Gemini API Key terlebih dahulu.", "warning");
+        return;
+      }
+      saveAiImportConfig(true);
+      setAiImportProgress(true, "Menguji koneksi ke Gemini AI...", 45);
+      try {
+        await callGeminiAPI([{ text: 'Balas dengan JSON: {"status":"ok"}' }], 0);
+        setAiImportProgress(false);
+        showToast("Koneksi Gemini AI berhasil! Siap digunakan untuk sinkronisasi soal.", "success");
+      } catch (err) {
+        setAiImportProgress(false);
+        showToast("Koneksi AI gagal: " + err.message, "error");
+      }
+    }
+
+    // ==================== NORMALISASI & VERIFIKASI ANTI-ASINKRON ====================
+    function normalizeFullwidth(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/\u3000/g, " ");
+    }
+
+    function stripOptionPrefix(text) {
+      if (!text) return "";
+      return String(text)
+        .trim()
+        .replace(/^(?:[\(（]?[A-Ea-e1-5①-⑤ア-オ][\)）\.\:：\s]+)(?=\S)/, "")
+        .replace(/^[\*✓✔✅]\s*/, "")
+        .replace(/\s*[\*✓✔✅]$/, "")
+        .trim();
+    }
+
+    function cleanTextForMatch(str) {
+      return normalizeFullwidth(str || "")
+        .replace(/\([\u3040-\u309F\u30A0-\u30FF]+\)/g, "")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+    }
+
+    function resolveAnswerIndex(rawAnswer, options, preferZeroBased = false, answerTextHint = "") {
+      const opts = Array.isArray(options) ? options : [];
+      if (opts.length === 0) return { index: 0, matched: false, reason: "Opsi kosong" };
+
+      if (answerTextHint) {
+        const cleanHint = cleanTextForMatch(stripOptionPrefix(answerTextHint));
+        if (cleanHint.length >= 1) {
+          const exactIdx = opts.findIndex(o => cleanTextForMatch(o) === cleanHint);
+          if (exactIdx >= 0) return { index: exactIdx, matched: true, reason: "Cocok teks jawaban" };
+          const partialIdx = opts.findIndex(o => {
+            const co = cleanTextForMatch(o);
+            return co.length >= 3 && (co.includes(cleanHint) || cleanHint.includes(co));
+          });
+          if (partialIdx >= 0 && rawAnswer === undefined) {
+            return { index: partialIdx, matched: true, reason: "Cocok sebagian teks" };
+          }
+        }
+      }
+
+      if (rawAnswer === undefined || rawAnswer === null || String(rawAnswer).trim() === "") {
+        return { index: 0, matched: false, reason: "Kunci jawaban tidak ditemukan (default Opsi 1)" };
+      }
+
+      const norm = normalizeFullwidth(String(rawAnswer)).trim();
+
+      const normClean = cleanTextForMatch(stripOptionPrefix(norm));
+      if (normClean.length > 1) {
+        const textMatchIdx = opts.findIndex(o => cleanTextForMatch(o) === normClean);
+        if (textMatchIdx >= 0) return { index: textMatchIdx, matched: true, reason: "Cocok teks opsi" };
+      }
+
+      if (/^(?:[○〇◯]|true|benar|正)$/i.test(norm)) {
+        const idx = opts.findIndex(o => /^(?:[○〇◯]|true|benar|正|正しい)/i.test(normalizeFullwidth(o).trim()));
+        if (idx >= 0) return { index: idx, matched: true, reason: "Cocok simbol Benar (○)" };
+      }
+      if (/^(?:[×✕✗x]|false|salah|誤)$/i.test(norm)) {
+        const idx = opts.findIndex(o => /^(?:[×✕✗x]|false|salah|誤|誤り|間違い)/i.test(normalizeFullwidth(o).trim()));
+        if (idx >= 0) return { index: idx, matched: true, reason: "Cocok simbol Salah (×)" };
+      }
+
+      const circledMap = { "①": 0, "②": 1, "③": 2, "④": 3, "⑤": 4 };
+      for (const [sym, idx] of Object.entries(circledMap)) {
+        if (norm.includes(sym) && idx < opts.length) {
+          return { index: idx, matched: true, reason: `Kunci ${sym}` };
+        }
+      }
+
+      const kataMap = { "ア": 0, "イ": 1, "ウ": 2, "エ": 3, "オ": 4 };
+      if (kataMap[norm] !== undefined && kataMap[norm] < opts.length) {
+        return { index: kataMap[norm], matched: true, reason: `Kunci ${norm}` };
+      }
+
+      const letterMatch = norm.match(/^(?:opsi\s*|pilihan\s*|jawaban\s*)?[\(]?([A-Ea-e])[\)\.]?$/i);
+      if (letterMatch) {
+        const idx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+        if (idx >= 0 && idx < opts.length) return { index: idx, matched: true, reason: `Kunci huruf ${letterMatch[1].toUpperCase()}` };
+      }
+
+      const numMatch = norm.match(/^(?:opsi\s*|pilihan\s*|no\.?\s*)?[\(]?(\d+)[\)\.]?$/i);
+      if (numMatch) {
+        const n = Number(numMatch[1]);
+        if (preferZeroBased) {
+          if (n >= 0 && n < opts.length) return { index: n, matched: true, reason: `Kunci index ${n}` };
+          if (n === opts.length) return { index: n - 1, matched: true, reason: `Kunci nomor ${n}` };
+        } else {
+          if (n >= 1 && n <= opts.length) return { index: n - 1, matched: true, reason: `Kunci nomor ${n}` };
+          if (n === 0 && opts.length > 0) return { index: 0, matched: true, reason: "Kunci index 0" };
+        }
+      }
+
+      if (normClean.length >= 3) {
+        const partialIdx = opts.findIndex(o => {
+          const co = cleanTextForMatch(o);
+          return co.length >= 3 && (co.includes(normClean) || normClean.includes(co));
+        });
+        if (partialIdx >= 0) return { index: partialIdx, matched: true, reason: "Cocok sebagian teks" };
+      }
+
+      return { index: 0, matched: false, reason: `Format kunci "${norm}" tidak cocok opsi` };
+    }
+
+    function normalizeQuestionBatch(rawItems, sourceLabel = "Import") {
+      if (!Array.isArray(rawItems)) return [];
+      const results = [];
+
+      const numericRawAnswers = rawItems
+        .map(it => it && (it.answerIndex !== undefined ? it.answerIndex : (it.correctIndex !== undefined ? it.correctIndex : null)))
+        .filter(v => v !== null && v !== undefined && /^\d+$/.test(String(v).trim()))
+        .map(v => Number(v));
+      const hasExplicitZeroIndex = numericRawAnswers.includes(0);
+
+      rawItems.forEach((item, idx) => {
+        if (!item) return;
+        const qText = String(item.question || item.pertanyaan || item.soal || item.title || "").trim();
+        let rawOpts = item.options || item.pilihan || item.choices || item.opsi || [];
+        if (!Array.isArray(rawOpts)) rawOpts = [];
+
+        const cleanOpts = rawOpts
+          .map(o => typeof o === "object" && o !== null ? String(o.text || o.label || o.value || "").trim() : String(o ?? "").trim())
+          .map(o => stripOptionPrefix(o))
+          .filter(Boolean);
+
+        if (!qText || cleanOpts.length < 2) return;
+
+        let ansIdx = 0;
+        let syncStatus = "ok";
+        let syncNote = "";
+
+        const hasZeroField = item.answerIndex !== undefined || item.correctIndex !== undefined;
+        const rawAnsVal = item.answerIndex !== undefined ? item.answerIndex
+          : (item.correctIndex !== undefined ? item.correctIndex
+          : (item.jawaban_benar !== undefined ? item.jawaban_benar
+          : (item.answer !== undefined ? item.answer
+          : (item.correctAnswer !== undefined ? item.correctAnswer
+          : (item.jawaban !== undefined ? item.jawaban
+          : (item.kunci !== undefined ? item.kunci : undefined))))));
+
+        const answerTextHint = String(item.answerText || item.correctText || item.jawabanTeks || "").trim();
+
+        if (answerTextHint) {
+          const byText = resolveAnswerIndex(undefined, cleanOpts, false, answerTextHint);
+          const byIndex = resolveAnswerIndex(rawAnsVal, cleanOpts, hasZeroField || hasExplicitZeroIndex, "");
+          if (byText.matched) {
+            ansIdx = byText.index;
+            if (byIndex.matched && byIndex.index !== byText.index) {
+              syncNote = `Auto-koreksi kunci: index (${byIndex.index + 1}) diselaraskan ke teks jawaban (${byText.index + 1})`;
+            }
+          } else if (byIndex.matched) {
+            ansIdx = byIndex.index;
+          } else {
+            ansIdx = 0;
+            syncStatus = "warn";
+            syncNote = "Kunci jawaban belum terdeteksi — mohon cek manual";
+          }
+        } else {
+          const resolved = resolveAnswerIndex(rawAnsVal, cleanOpts, hasZeroField || hasExplicitZeroIndex, "");
+          ansIdx = resolved.index;
+          if (!resolved.matched || item._syncStatus === "warn") {
+            syncStatus = "warn";
+            syncNote = item._syncNote || resolved.reason;
+          }
+        }
+
+        if (item._syncNote && !syncNote) syncNote = item._syncNote;
+        if (item.confidence === "low") {
+          syncStatus = "warn";
+          syncNote = syncNote || "AI ragu pada kunci jawaban soal ini — mohon verifikasi";
+        }
+
+        results.push({
+          _origNum: Number(item.number || item._origNum || (idx + 1)),
+          _syncStatus: syncStatus,
+          _syncNote: syncNote,
+          _source: sourceLabel,
+          instruction: String(item.instruction || item.instruksi || DEFAULT_Q_INSTRUCTION).trim(),
+          question: qText,
+          imageSvg: item.imageSvg || "",
+          imageUrl: String(item.imageUrl || item.gambar_url || "").trim(),
+          audioUrl: String(item.audioUrl || item.audio_url || "").trim(),
+          options: cleanOpts,
+          answerIndex: Math.max(0, Math.min(cleanOpts.length - 1, ansIdx)),
+          explanation: String(item.explanation || item.pembahasan || item.penjelasan || "").trim()
+        });
+      });
+
+      return results;
+    }
+
+    // ==================== AI EXTRACTION & AUDIT ENGINE ====================
+    function buildAiExtractionPrompt(sourceKind) {
+      const keepFurigana = document.getElementById("ai-opt-furigana")?.checked !== false;
+      const verifyAns = document.getElementById("ai-opt-verify-ans")?.checked !== false;
+      return `Anda adalah sistem konversi & sinkronisasi soal CBT JFT-Basic / SSW (Tokutei Ginou) Jepang yang sangat teliti.
+Tugas Anda: ekstrak SEMUA soal pilihan ganda / benar-salah dari sumber ${sourceKind} berikut ke format JSON array yang 100% TERSINKRONISASI antara pertanyaan, pilihan jawaban, kunci jawaban, dan pembahasan.
+
+ATURAN WAJIB ANTI-ASINKRON:
+1. Keluarkan HANYA JSON array valid dengan struktur per objek:
+   {
+     "number": 1,
+     "instruction": "Instruksi soal jika ada, atau default: 正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
+     "question": "Teks pertanyaan lengkap tanpa nomor urut di depan",
+     "options": ["Teks opsi 1 tanpa A./1.", "Teks opsi 2", "Teks opsi 3"],
+     "answerIndex": 0,
+     "answerText": "Teks PERSIS sama dengan options[answerIndex]",
+     "explanation": "Pembahasan jika ada di dokumen (atau penjelasan singkat akurat jika tidak ada)",
+     "confidence": "high" | "medium" | "low",
+     "syncNote": "Kosongkan jika yakin, atau jelaskan jika kunci jawaban tidak tertulis di dokumen"
+   }
+2. SINKRONISASI KUNCI JAWABAN (CRITICAL):
+   - answerIndex WAJIB 0-based (0 = opsi pertama, 1 = opsi kedua, 2 = opsi ketiga, 3 = opsi keempat).
+   - answerText WAJIB menyalin persis teks opsi yang benar agar sistem dapat melakukan double-check otomatis.
+   - Jika kunci jawaban ada di bagian akhir dokumen (Kunci Jawaban / 解答 / 正解一覧), COCOKKAN berdasarkan NOMOR SOAL secara tepat, jangan sampai bergeser!
+   - ${verifyAns ? "Jika kunci jawaban tidak tertulis atau terlihat salah ketik/bergeser terhadap pembahasan, perbaiki answerIndex agar sesuai dengan pembahasan dan fakta teknis SSW/JFT, lalu tulis catatan singkat di syncNote." : "Ikuti kunci jawaban persis seperti di dokumen."}
+3. FURIGANA: ${keepFurigana ? "Pertahankan format furigana dalam kurung setelah kanji, misal 漢字(かんじ). Jangan menghilangkan furigana yang sudah ada." : "Bersihkan teks secara rapi."}
+4. Bersihkan awalan huruf/nomor (A., B., 1., ①) dari dalam string options.
+5. Jangan melewatkan satu soal pun dan jangan menggabungkan dua soal menjadi satu.`;
+    }
+
+    function parseJsonLoosely(rawText) {
+      let cleaned = String(rawText || "").trim();
+      const fenceMatch = cleaned.match(/```(?:json|javascript|js)?\s*([\s\S]*?)```/i);
+      if (fenceMatch) cleaned = fenceMatch[1].trim();
+      const firstBracket = cleaned.indexOf("[");
+      const lastBracket = cleaned.lastIndexOf("]");
+      if (firstBracket >= 0 && lastBracket > firstBracket) {
+        cleaned = cleaned.slice(firstBracket, lastBracket + 1);
+      }
+      cleaned = cleaned.replace(/,\s*([}\]])/g, "$1");
+      return JSON.parse(cleaned);
+    }
+
+    function splitTextWithKeyContext(fullText, maxChunkChars = 7500) {
+      const text = String(fullText || "").trim();
+      if (text.length <= maxChunkChars) return [text];
+
+      let mainBody = text;
+      let keyAppendix = "";
+      const keySectionRegex = /\n\s*(?:={2,}|-{2,})?\s*(?:kunci\s*jawaban|daftar\s*jawaban|answer\s*key|解答一覧|正解一覧|解答・解説|【解答】|【正解】)[\s\S]*$/i;
+      const keyMatch = text.match(keySectionRegex);
+      if (keyMatch && keyMatch.index > text.length * 0.45 && keyMatch[0].length < 4000) {
+        mainBody = text.slice(0, keyMatch.index).trim();
+        keyAppendix = "\n\n=== BAGIAN KUNCI JAWABAN DOKUMEN ===\n" + keyMatch[0].trim();
+      }
+
+      const lines = mainBody.split(/\r?\n/);
+      const chunks = [];
+      let buf = "";
+      const qStartRe = /^(?:soal\s*|no\.?\s*|q\.?\s*|問\s*|問題\s*|第\s*)?\d+\s*[\.\)．）：:問]/i;
+      const effectiveLimit = Math.max(3000, maxChunkChars - keyAppendix.length);
+
+      for (const line of lines) {
+        if (buf.length > effectiveLimit * 0.75 && qStartRe.test(line.trim())) {
+          chunks.push(buf.trim() + keyAppendix);
+          buf = line + "\n";
+        } else if (buf.length + line.length > effectiveLimit) {
+          chunks.push(buf.trim() + keyAppendix);
+          buf = line + "\n";
+        } else {
+          buf += line + "\n";
+        }
+      }
+      if (buf.trim()) chunks.push(buf.trim() + keyAppendix);
+      return chunks;
+    }
+
+    async function extractQuestionsWithAI(rawContentText, sourceKind = "Dokumen") {
+      const chunks = splitTextWithKeyContext(rawContentText, 7500);
+      const allExtracted = [];
+
+      for (let i = 0; i < chunks.length; i++) {
+        const pct = Math.round((i / chunks.length) * 85) + 10;
+        setAiImportProgress(true, `AI menyinkronkan ${sourceKind} (Bagian ${i + 1}/${chunks.length})...`, pct);
+        const prompt = buildAiExtractionPrompt(sourceKind) + `\n\n=== ISI ${sourceKind.toUpperCase()} (BAGIAN ${i + 1}/${chunks.length}) ===\n${chunks[i]}`;
+        const aiRaw = await callGeminiAPI([{ text: prompt }], 0.1);
+        const parsed = parseJsonLoosely(aiRaw);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || [parsed]);
+        allExtracted.push(...normalizeQuestionBatch(arr, `AI · ${sourceKind}`));
+      }
+
+      const seen = new Set();
+      return allExtracted.filter(q => {
+        const sig = cleanTextForMatch(q.question);
+        if (!sig || seen.has(sig)) return false;
+        seen.add(sig);
+        return true;
+      });
+    }
+
+    async function extractScannedPdfWithAiVision(pdf) {
+      const totalPages = Math.min(pdf.numPages, 24);
+      const batchSize = 3;
+      const allExtracted = [];
+
+      for (let startP = 1; startP <= totalPages; startP += batchSize) {
+        const endP = Math.min(startP + batchSize - 1, totalPages);
+        const pct = Math.round(((startP - 1) / totalPages) * 85) + 10;
+        setAiImportProgress(true, `AI Vision membaca halaman scan PDF (${startP}–${endP} dari ${totalPages})...`, pct);
+
+        const parts = [{ text: buildAiExtractionPrompt(`PDF Scan Halaman ${startP}-${endP}`) }];
+        for (let p = startP; p <= endP; p++) {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d");
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const b64 = canvas.toDataURL("image/jpeg", 0.78).split(",")[1];
+          parts.push({ inline_data: { mime_type: "image/jpeg", data: b64 } });
+        }
+
+        const aiRaw = await callGeminiAPI(parts, 0.1);
+        const parsed = parseJsonLoosely(aiRaw);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.questions || [parsed]);
+        allExtracted.push(...normalizeQuestionBatch(arr, "AI Vision · PDF"));
+      }
+      return allExtracted;
+    }
+
+    async function runAiAuditOnStaged() {
+      if (stagedImportQuestions.length === 0) {
+        showToast("Belum ada soal di Preview untuk diaudit.", "warning");
+        return;
+      }
+      const keyVal = (document.getElementById("ai-import-api-key")?.value || loadAiImportConfig().apiKey || "").trim();
+      if (!keyVal) {
+        showToast("Masukkan Gemini API Key di panel AI Auto-Sync terlebih dahulu.", "warning");
+        document.getElementById("ai-import-api-key")?.focus();
+        return;
+      }
+
+      const batchSize = 12;
+      const audited = [];
+      try {
+        for (let i = 0; i < stagedImportQuestions.length; i += batchSize) {
+          const slice = stagedImportQuestions.slice(i, i + batchSize);
+          const pct = Math.round((i / stagedImportQuestions.length) * 85) + 10;
+          setAiImportProgress(true, `AI mengaudit & menyinkronkan soal ${i + 1}–${Math.min(i + batchSize, stagedImportQuestions.length)}...`, pct);
+
+          const payload = slice.map((q, idx) => ({
+            number: q._origNum || (i + idx + 1),
+            instruction: q.instruction,
+            question: q.question,
+            options: q.options,
+            currentAnswerIndex: q.answerIndex,
+            explanation: q.explanation
+          }));
+
+          const prompt = `Anda adalah auditor kualitas soal ujian JFT-Basic & SSW Jepang.
+Periksa array soal berikut dan PASTIKAN:
+1. Tidak ada asinkronisasi antara question, options, answerIndex (0-based), dan explanation.
+2. Jika currentAnswerIndex tidak sesuai dengan explanation atau fakta teknis JFT/SSW, perbaiki answerIndex dan isi answerText persis sesuai options[answerIndex], lalu jelaskan perubahannya di syncNote.
+3. Pertahankan furigana 漢字(かんじ) yang sudah ada dan bersihkan awalan opsi A./1. yang masih menempel.
+4. Kembalikan HANYA JSON array dengan field: number, instruction, question, options, answerIndex, answerText, explanation, confidence, syncNote.
+
+DATA SOAL:
+${JSON.stringify(payload)}`;
+
+          const aiRaw = await callGeminiAPI([{ text: prompt }], 0.1);
+          const parsed = parseJsonLoosely(aiRaw);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.questions || [parsed]);
+          const normBatch = normalizeQuestionBatch(arr, "AI Audited");
+
+          normBatch.forEach((nq, bi) => {
+            const orig = slice[bi];
+            if (orig) {
+              if (!nq.imageUrl && orig.imageUrl) nq.imageUrl = orig.imageUrl;
+              if (!nq.imageSvg && orig.imageSvg) nq.imageSvg = orig.imageSvg;
+              if (!nq.audioUrl && orig.audioUrl) nq.audioUrl = orig.audioUrl;
+            }
+          });
+          audited.push(...normBatch);
+        }
+
+        stagedImportQuestions = audited;
+        setAiImportProgress(false);
+        renderImportPreview();
+        showToast(`Audit AI selesai! ${audited.length} soal telah disinkronisasi.`, "success");
+      } catch (err) {
+        setAiImportProgress(false);
+        showToast("Audit AI gagal: " + err.message, "error");
+      }
+    }
+
+    // ==================== PREVIEW INTERAKTIF & SINKRON KUNCI TERPISAH ====================
     function renderImportPreview() {
       const box = document.getElementById("import-preview-box");
       const list = document.getElementById("import-preview-list");
-      document.getElementById("import-preview-count").textContent = stagedImportQuestions.length;
+      const countEl = document.getElementById("import-preview-count");
+      const okBadge = document.getElementById("import-sync-ok-badge");
+      const warnBadge = document.getElementById("import-sync-warn-badge");
+      const onlyWarn = document.getElementById("import-filter-warnings")?.checked;
+
+      if (countEl) countEl.textContent = stagedImportQuestions.length;
 
       if (stagedImportQuestions.length === 0) {
         box.classList.add("hidden");
         return;
       }
 
+      const warnCount = stagedImportQuestions.filter(q => q._syncStatus === "warn").length;
+      const okCount = stagedImportQuestions.length - warnCount;
+      if (okBadge) okBadge.textContent = `${okCount} Tersinkron`;
+      if (warnBadge) {
+        warnBadge.textContent = `${warnCount} Perlu Cek`;
+        warnBadge.classList.toggle("hidden", warnCount === 0);
+      }
+
       box.classList.remove("hidden");
-      list.innerHTML = stagedImportQuestions.map((q, idx) => `
-        <div class="p-3.5 bg-gray-50 rounded-lg border space-y-1.5 text-xs">
-          <div class="flex items-start justify-between gap-2">
-            <div class="font-bold text-gray-900 jp-text">${idx + 1}. ${parseFurigana(q.question)}</div>
-            <button type="button" onclick="removeImportItem(${idx})" class="text-red-600 hover:underline font-bold shrink-0">Hapus</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
-            ${q.options.map((o, oi) => `
-              <div class="px-2 py-1 rounded border jp-text ${oi === q.answerIndex ? 'bg-green-100 border-green-500 font-bold' : 'bg-white'}">
-                ${oi + 1}. ${parseFurigana(o)}
+
+      const itemsToRender = stagedImportQuestions
+        .map((q, realIdx) => ({ q, realIdx }))
+        .filter(({ q }) => !onlyWarn || q._syncStatus === "warn");
+
+      if (itemsToRender.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-green-700 bg-green-50 rounded-xl border border-green-200 font-semibold">Semua soal sudah berstatus tersinkronisasi! Matikan filter untuk melihat seluruh daftar.</div>`;
+        return;
+      }
+
+      list.innerHTML = itemsToRender.map(({ q, realIdx }) => {
+        const isWarn = q._syncStatus === "warn";
+        return `
+          <div class="p-3.5 rounded-xl border space-y-2 text-xs ${isWarn ? 'bg-amber-50/60 border-amber-400' : 'bg-gray-50 border-gray-200'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded font-bold text-[10px] ${isWarn ? 'bg-amber-500 text-white' : 'bg-[#5c822c] text-white'}">
+                    Soal #${realIdx + 1}${q._origNum && q._origNum !== realIdx + 1 ? ` (Dok #${q._origNum})` : ''}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded bg-white border text-[10px] text-gray-600">${escapeHtml(q._source || 'Import')}</span>
+                  ${q._syncNote ? `<span class="text-[11px] font-semibold ${isWarn ? 'text-amber-800' : 'text-sky-800'}">• ${escapeHtml(q._syncNote)}</span>` : ''}
+                </div>
+                <div class="font-bold text-gray-900 jp-text text-xs sm:text-sm">${parseFurigana(q.question)}</div>
               </div>
-            `).join("")}
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isWarn ? `<button type="button" onclick="markImportItemSynced(${realIdx})" class="px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-[10px] font-bold" title="Tandai sudah benar">✓ OK</button>` : ''}
+                <button type="button" onclick="removeImportItem(${realIdx})" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded text-[10px] font-bold">Hapus</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${q.options.map((o, oi) => `
+                <button type="button" onclick="setImportItemAnswer(${realIdx}, ${oi})" class="text-left px-2.5 py-1.5 rounded-lg border jp-text transition flex items-start justify-between gap-2 ${
+                  oi === q.answerIndex
+                    ? 'bg-green-100 border-green-600 font-bold text-green-950 ring-1 ring-green-500'
+                    : 'bg-white border-gray-200 hover:border-[#5c822c] text-gray-700'
+                }" title="Klik untuk menjadikan pilihan ini sebagai Kunci Jawaban">
+                  <span>${oi + 1}. ${parseFurigana(o)}</span>
+                  ${oi === q.answerIndex ? '<span class="shrink-0 text-green-700 font-extrabold">✓ Kunci</span>' : ''}
+                </button>
+              `).join("")}
+            </div>
+
+            <div class="flex items-center gap-2 pt-0.5">
+              <span class="text-[11px] font-bold text-gray-500 shrink-0">Pembahasan:</span>
+              <input type="text" value="${escapeHtml(q.explanation || '')}" onchange="updateImportItemExplanation(${realIdx}, this.value)" placeholder="(Opsional) Tulis / koreksi pembahasan..." class="flex-1 px-2.5 py-1 bg-white border rounded text-[11px] text-gray-700 outline-none focus:border-[#5c822c]" />
+            </div>
           </div>
-          ${q.explanation ? `<div class="text-gray-600"><em>Pembahasan:</em> ${escapeHtml(q.explanation)}</div>` : ''}
-        </div>
-      `).join("");
+        `;
+      }).join("");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function setImportItemAnswer(qIdx, optIdx) {
+      if (!stagedImportQuestions[qIdx]) return;
+      stagedImportQuestions[qIdx].answerIndex = optIdx;
+      stagedImportQuestions[qIdx]._syncStatus = "ok";
+      stagedImportQuestions[qIdx]._syncNote = `Kunci diatur manual ke Opsi ${optIdx + 1}`;
+      renderImportPreview();
+    }
+
+    function markImportItemSynced(qIdx) {
+      if (!stagedImportQuestions[qIdx]) return;
+      stagedImportQuestions[qIdx]._syncStatus = "ok";
+      stagedImportQuestions[qIdx]._syncNote = "Diverifikasi pengajar";
+      renderImportPreview();
+    }
+
+    function updateImportItemExplanation(qIdx, val) {
+      if (!stagedImportQuestions[qIdx]) return;
+      stagedImportQuestions[qIdx].explanation = String(val || "").trim();
+    }
+
+    function toggleSeparateKeyPanel() {
+      const panel = document.getElementById("separate-key-panel");
+      if (panel) panel.classList.toggle("hidden");
+    }
+
+    function extractAnswerKeyMapFromText(rawText) {
+      const map = {};
+      const sequential = [];
+      const norm = normalizeFullwidth(String(rawText || ""));
+
+      const numberedRe = /(?:soal\s*|no\.?\s*|q\.?\s*|問\s*|問題\s*)?(\d+)\s*[\.\):：\-]\s*([A-Ea-e1-5①-⑤ア-オ○×〇])/gi;
+      let m;
+      while ((m = numberedRe.exec(norm)) !== null) {
+        const num = Number(m[1]);
+        if (num >= 1 && num <= 500) {
+          map[num] = m[2];
+        }
+      }
+
+      if (Object.keys(map).length === 0) {
+        const tokens = norm.split(/[\s,;|\/]+/).map(t => t.trim()).filter(Boolean);
+        tokens.forEach(tok => {
+          if (/^[A-Ea-e1-5①-⑤ア-オ○×〇]$/.test(tok)) sequential.push(tok);
+        });
+      }
+      return { map, sequential };
+    }
+
+    function applySeparateAnswerKey() {
+      const raw = document.getElementById("separate-key-input")?.value.trim();
+      if (!raw) {
+        showToast("Tempel daftar kunci jawaban terlebih dahulu.", "warning");
+        return;
+      }
+      const { map, sequential } = extractAnswerKeyMapFromText(raw);
+      let updated = 0;
+
+      if (Object.keys(map).length > 0) {
+        stagedImportQuestions.forEach((q, idx) => {
+          const keyToken = map[q._origNum] !== undefined ? map[q._origNum] : map[idx + 1];
+          if (keyToken !== undefined) {
+            const res = resolveAnswerIndex(keyToken, q.options, false, "");
+            if (res.matched) {
+              q.answerIndex = res.index;
+              q._syncStatus = "ok";
+              q._syncNote = `Disinkronkan dari Kunci #${q._origNum || (idx + 1)} (${keyToken})`;
+              updated++;
+            }
+          }
+        });
+      } else if (sequential.length > 0) {
+        stagedImportQuestions.forEach((q, idx) => {
+          if (idx < sequential.length) {
+            const res = resolveAnswerIndex(sequential[idx], q.options, false, "");
+            if (res.matched) {
+              q.answerIndex = res.index;
+              q._syncStatus = "ok";
+              q._syncNote = `Disinkronkan berurutan (${sequential[idx]})`;
+              updated++;
+            }
+          }
+        });
+      }
+
+      if (updated === 0) {
+        showToast("Tidak ditemukan pola kunci jawaban yang cocok dengan soal di Preview.", "error");
+        return;
+      }
+      renderImportPreview();
+      document.getElementById("separate-key-panel").classList.add("hidden");
+      showToast(`${updated} dari ${stagedImportQuestions.length} soal berhasil disinkronkan dengan kunci jawaban!`, "success");
+    }
+
+    function autoCleanStagedOptions() {
+      const seen = new Set();
+      let removedDup = 0;
+      const cleaned = [];
+      stagedImportQuestions.forEach((q, idx) => {
+        q.question = q.question.replace(/^(?:soal\s*|no\.?\s*|q\.?\s*|問\s*|問題\s*)?\d+\s*[\.\)．）：:]\s*/i, "").trim();
+        q.options = q.options.map(o => stripOptionPrefix(o));
+        q._origNum = idx + 1;
+        const sig = cleanTextForMatch(q.question);
+        if (seen.has(sig)) {
+          removedDup++;
+        } else {
+          seen.add(sig);
+          cleaned.push(q);
+        }
+      });
+      stagedImportQuestions = cleaned;
+      renderImportPreview();
+      showToast(`Soal dirapikan${removedDup > 0 ? ` (${removedDup} duplikat dihapus)` : ''}.`, "success");
     }
 
     function removeImportItem(idx) {
@@ -3760,18 +4615,43 @@
       }
       if (stagedImportQuestions.length === 0) return;
 
-      if (!ex.questions) ex.questions = [];
-      ex.questions.push(...stagedImportQuestions);
+      const cleanToSave = stagedImportQuestions.map(q => ({
+        instruction: q.instruction || DEFAULT_Q_INSTRUCTION,
+        question: q.question,
+        imageSvg: q.imageSvg || "",
+        imageUrl: q.imageUrl || "",
+        audioUrl: q.audioUrl || "",
+        options: q.options,
+        answerIndex: Number(q.answerIndex) || 0,
+        explanation: q.explanation || ""
+      }));
+
+      const mode = document.getElementById("import-save-mode")?.value || "append";
+      if (mode === "replace") {
+        ex.questions = cleanToSave;
+      } else {
+        if (!ex.questions) ex.questions = [];
+        ex.questions.push(...cleanToSave);
+      }
+
       await saveExamToDB(ex);
 
-      const count = stagedImportQuestions.length;
+      const count = cleanToSave.length;
       stagedImportQuestions = [];
       renderImportPreview();
       renderAdminExams();
-      showToast(`${count} soal berhasil ditambahkan ke "${ex.title}"!`, "success");
+      renderBankQuestions();
+      showToast(`${count} soal tersinkronisasi berhasil disimpan ke "${ex.title}"!`, "success");
     }
 
-    // 1. JSON / Script Import
+    function shouldUseAi(forceAi) {
+      if (forceAi) return true;
+      const enEl = document.getElementById("ai-import-enabled");
+      const cfg = loadAiImportConfig();
+      return !!(enEl && enEl.checked && (document.getElementById("ai-import-api-key")?.value.trim() || cfg.apiKey));
+    }
+
+    // ==================== 1. UNIVERSAL SCRIPT / JSON / APPS SCRIPT / TEKS IMPORT ====================
     function fillSampleJSON() {
       const sample = [
         {
@@ -3789,39 +4669,117 @@
       document.getElementById("import-json-input").value = JSON.stringify(sample, null, 2);
     }
 
-    function parseJSONImport() {
-      const raw = document.getElementById("import-json-input").value.trim();
-      if (!raw) {
-        showToast("Tempelkan script JSON terlebih dahulu.", "warning");
-        return;
+    function parseAppsScriptLocally(rawCode) {
+      const results = [];
+      const arrayLiteralMatch = rawCode.match(/(?:const|let|var)\s+[a-zA-Z0-9_]+\s*=\s*(\[\s*\{[\s\S]*?\}\s*\])/);
+      if (arrayLiteralMatch) {
+        try {
+          const parsed = Function('"use strict"; return (' + arrayLiteralMatch[1] + ');')();
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const mapped = parsed.map((it, i) => ({
+              number: it.no || it.number || (i + 1),
+              instruction: it.instruction || it.instruksi || DEFAULT_Q_INSTRUCTION,
+              question: it.question || it.pertanyaan || it.soal || it.q || it.tanya || "",
+              options: it.options || it.opsi || it.pilihan || it.choices || it.o || [it.a, it.b, it.c, it.d].filter(Boolean),
+              answerIndex: it.answerIndex,
+              answer: it.answer !== undefined ? it.answer : (it.jawaban !== undefined ? it.jawaban : (it.kunci !== undefined ? it.kunci : it.correct)),
+              explanation: it.explanation || it.pembahasan || it.penjelasan || it.exp || ""
+            }));
+            const norm = normalizeQuestionBatch(mapped, "Apps Script");
+            if (norm.length > 0) return norm;
+          }
+        } catch (_) {}
       }
-      try {
-        const parsed = JSON.parse(raw);
-        const arr = Array.isArray(parsed) ? parsed : [parsed];
-        const valid = arr.filter(item => item.question && Array.isArray(item.options) && item.options.length >= 2).map(item => ({
-          instruction: item.instruction || "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
-          question: String(item.question),
-          imageSvg: item.imageSvg || "",
-          imageUrl: item.imageUrl || "",
-          audioUrl: item.audioUrl || "",
-          options: item.options.map(String),
-          answerIndex: Number(item.answerIndex) || 0,
-          explanation: item.explanation || ""
-        }));
 
-        if (valid.length === 0) {
-          showToast("Format JSON tidak memiliki field question & options yang valid.", "error");
-          return;
+      const blocks = rawCode.split(/addMultipleChoiceItem\s*\(\s*\)/);
+      if (blocks.length > 1) {
+        for (let i = 1; i < blocks.length; i++) {
+          const blk = blocks[i];
+          const titleM = blk.match(/setTitle\s*\(\s*(['"`])([\s\S]*?)\1\s*\)/);
+          if (!titleM) continue;
+          const opts = [];
+          let ansIdx = 0;
+          let foundCorrect = false;
+          const choiceRe = /createChoice\s*\(\s*(['"`])([\s\S]*?)\1(?:\s*,\s*(true|false))?\s*\)/g;
+          let cm;
+          while ((cm = choiceRe.exec(blk)) !== null) {
+            if (cm[3] === "true") {
+              ansIdx = opts.length;
+              foundCorrect = true;
+            }
+            opts.push(cm[2]);
+          }
+          const expM = blk.match(/setText\s*\(\s*(['"`])([\s\S]*?)\1\s*\)/);
+          if (opts.length >= 2) {
+            results.push({
+              _origNum: i,
+              _syncStatus: foundCorrect ? "ok" : "warn",
+              _syncNote: foundCorrect ? "" : "Tidak ada createChoice(..., true)",
+              _source: "Apps Script",
+              instruction: DEFAULT_Q_INSTRUCTION,
+              question: titleM[2].trim(),
+              imageSvg: "",
+              imageUrl: "",
+              audioUrl: "",
+              options: opts.map(stripOptionPrefix),
+              answerIndex: ansIdx,
+              explanation: expM ? expM[2].trim() : ""
+            });
+          }
         }
-        stagedImportQuestions = [...stagedImportQuestions, ...valid];
-        renderImportPreview();
-        showToast(`${valid.length} soal berhasil di-parse dari JSON.`, "success");
-      } catch (err) {
-        showToast("JSON tidak valid: " + err.message, "error");
       }
+      return results;
     }
 
-    // 2. Excel Import & Template
+    async function parseJSONImport(forceAi = false) {
+      const raw = document.getElementById("import-json-input").value.trim();
+      if (!raw) {
+        showToast("Tempelkan script JSON, Apps Script, atau teks soal terlebih dahulu.", "warning");
+        return;
+      }
+
+      if (shouldUseAi(forceAi)) {
+        try {
+          const aiQuestions = await extractQuestionsWithAI(raw, "Script / JSON / Teks");
+          setAiImportProgress(false);
+          if (aiQuestions.length === 0) {
+            showToast("AI tidak menemukan soal pilihan ganda yang valid pada teks tersebut.", "warning");
+            return;
+          }
+          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+          renderImportPreview();
+          showToast(`${aiQuestions.length} soal berhasil disinkronkan dengan Gemini AI!`, "success");
+        } catch (err) {
+          setAiImportProgress(false);
+          showToast("AI Sync gagal: " + err.message, "error");
+        }
+        return;
+      }
+
+      let normalized = [];
+      try {
+        const parsed = parseJsonLoosely(raw);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.soal || parsed.data || [parsed]);
+        normalized = normalizeQuestionBatch(arr, "JSON");
+      } catch (_) {
+        normalized = parseAppsScriptLocally(raw);
+        if (normalized.length === 0) {
+          normalized = parsePlainTextToQuestions(raw, "Teks Paste");
+        }
+      }
+
+      if (normalized.length === 0) {
+        showToast("Format tidak dikenali parser lokal. Aktifkan Gemini AI Sync agar AI merapikan format secara otomatis.", "error");
+        return;
+      }
+
+      stagedImportQuestions = [...stagedImportQuestions, ...normalized];
+      renderImportPreview();
+      const warnCount = normalized.filter(q => q._syncStatus === "warn").length;
+      showToast(`${normalized.length} soal berhasil di-parse${warnCount > 0 ? ` (${warnCount} perlu cek kunci)` : ' & tersinkron'}.`, warnCount > 0 ? "warning" : "success");
+    }
+
+    // ==================== 2. SMART EXCEL (.xlsx / .csv) IMPORT ====================
     function downloadExcelTemplate() {
       if (!window.XLSX) {
         showToast("Library Excel belum termuat.", "error");
@@ -3829,6 +4787,7 @@
       }
       const rows = [
         {
+          no: 1,
           instruksi: "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
           pertanyaan: "倉庫(そうこ)で ヘルメットを かぶる 理由(りゆう)は 何(なん)ですか。",
           opsi_1: "頭(あたま)を 守(まも)るため",
@@ -3859,129 +4818,365 @@
       URL.revokeObjectURL(url);
     }
 
-    function parseExcelImport() {
+    function parseExcelMatrixLocally(matrix) {
+      if (!Array.isArray(matrix) || matrix.length < 2) return [];
+
+      let headerIdx = 0;
+      let bestScore = -1;
+      for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+        const row = matrix[r] || [];
+        let score = 0;
+        row.forEach(cell => {
+          const s = String(cell || "").toLowerCase().trim();
+          if (/pertanyaan|question|soal|問題|tanya/.test(s)) score += 3;
+          if (/opsi|option|pilihan|choice|選択肢|^[a-d]$/.test(s)) score += 2;
+          if (/jawaban|answer|kunci|correct|正解/.test(s)) score += 3;
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          headerIdx = r;
+        }
+      }
+
+      const headers = (matrix[headerIdx] || []).map(h => String(h || "").trim());
+      const normHeaders = headers.map(h => h.toLowerCase().replace(/[\s_\-\.]+/g, ""));
+
+      const findCol = (patterns) => {
+        for (const pat of patterns) {
+          const idx = normHeaders.findIndex(h => pat.test(h));
+          if (idx >= 0) return idx;
+        }
+        return -1;
+      };
+
+      const colNo = findCol([/^(no|nomor|number|問|番号)$/]);
+      const colInst = findCol([/instruksi|instruction|perintah|指示/]);
+      const colQ = findCol([/questiontext/, /pertanyaan|question|soal|問題|tanya/]);
+      const colAns = findCol([/correctanswer|jawabanbenar|kuncijawaban|answerindex|correctindex|jawaban|kunci|answer|正解|正答/]);
+      const colExp = findCol([/pembahasan|penjelasan|explanation|answerexplanation|解説|alasan/]);
+      const colImg = findCol([/gambar|image|img|foto|ilustrasi|imagelink/]);
+      const colAud = findCol([/audio|suara|mp3|choukai/]);
+
+      const optCols = [];
+      const optPatterns = [
+        /^(opsi1|option1|pilihan1|pilihana|choice1|a|jawaban1|選択肢1)$/,
+        /^(opsi2|option2|pilihan2|pilihanb|choice2|b|jawaban2|選択肢2)$/,
+        /^(opsi3|option3|pilihan3|pilihanc|choice3|c|jawaban3|選択肢3)$/,
+        /^(opsi4|option4|pilihan4|pilihand|choice4|d|jawaban4|選択肢4)$/,
+        /^(opsi5|option5|pilihan5|pilihane|choice5|e|jawaban5|選択肢5)$/
+      ];
+      optPatterns.forEach(pat => {
+        const idx = normHeaders.findIndex(h => pat.test(h));
+        if (idx >= 0 && !optCols.includes(idx)) optCols.push(idx);
+      });
+
+      if (colQ < 0 || optCols.length < 2) return [];
+
+      const rawItems = [];
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r] || [];
+        const qText = String(row[colQ] ?? "").trim();
+        if (!qText) continue;
+        if (/^(example|contoh|question text|tulis pertanyaan)/i.test(qText) && r === headerIdx + 1) continue;
+
+        const opts = optCols.map(ci => String(row[ci] ?? "").trim()).filter(Boolean);
+        if (opts.length < 2) continue;
+
+        rawItems.push({
+          number: colNo >= 0 && row[colNo] ? Number(row[colNo]) : (rawItems.length + 1),
+          instruction: colInst >= 0 && row[colInst] ? String(row[colInst]).trim() : DEFAULT_Q_INSTRUCTION,
+          question: qText,
+          options: opts,
+          answer: colAns >= 0 ? row[colAns] : undefined,
+          explanation: colExp >= 0 && row[colExp] ? String(row[colExp]).trim() : "",
+          imageUrl: colImg >= 0 && row[colImg] ? String(row[colImg]).trim() : "",
+          audioUrl: colAud >= 0 && row[colAud] ? String(row[colAud]).trim() : ""
+        });
+      }
+
+      const hasZero = rawItems.some(it => String(it.answer ?? "").trim() === "0");
+      if (hasZero) {
+        rawItems.forEach(it => {
+          if (/^\d+$/.test(String(it.answer ?? "").trim())) {
+            it.answerIndex = Number(it.answer);
+            delete it.answer;
+          }
+        });
+      }
+
+      return normalizeQuestionBatch(rawItems, "Excel");
+    }
+
+    async function parseExcelImport(forceAi = false) {
       const file = document.getElementById("import-excel-file").files[0];
       if (!file) {
         showToast("Pilih file Excel (.xlsx / .csv) terlebih dahulu.", "warning");
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const wb = window.XLSX.read(data, { type: "array" });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = window.XLSX.utils.sheet_to_json(sheet);
+      if (!window.XLSX) {
+        showToast("Library Excel belum termuat.", "error");
+        return;
+      }
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const data = new Uint8Array(arrayBuffer);
+        const wb = window.XLSX.read(data, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const matrix = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
-          const parsed = [];
-          rows.forEach(r => {
-            const qText = r.pertanyaan || r.question || r.Soal || "";
-            if (!qText) return;
-            const opts = [r.opsi_1 || r.option1 || r.A, r.opsi_2 || r.option2 || r.B, r.opsi_3 || r.option3 || r.C, r.opsi_4 || r.option4 || r.D]
-              .filter(v => v !== undefined && v !== null && String(v).trim() !== "")
-              .map(v => String(v).trim());
-            if (opts.length < 2) return;
-
-            let ans = Number(r.jawaban_benar || r.answer || 1) - 1;
-            if (isNaN(ans) || ans < 0 || ans >= opts.length) ans = 0;
-
-            parsed.push({
-              instruction: String(r.instruksi || r.instruction || "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar."),
-              question: String(qText).trim(),
-              imageSvg: "",
-              imageUrl: String(r.gambar_url || r.imageUrl || "").trim(),
-              audioUrl: String(r.audio_url || "").trim(),
-              options: opts,
-              answerIndex: ans,
-              explanation: String(r.pembahasan || r.explanation || "").trim()
-            });
-          });
-
-          if (parsed.length === 0) {
-            showToast("Tidak ditemukan baris soal valid. Pastikan nama kolom sesuai template.", "error");
+        if (shouldUseAi(forceAi)) {
+          const csvText = window.XLSX.utils.sheet_to_csv(sheet);
+          const aiQuestions = await extractQuestionsWithAI(csvText, "Excel / CSV");
+          setAiImportProgress(false);
+          if (aiQuestions.length === 0) {
+            showToast("AI tidak menemukan baris soal valid di file Excel.", "warning");
             return;
           }
-          stagedImportQuestions = [...stagedImportQuestions, ...parsed];
+          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
           renderImportPreview();
-          showToast(`${parsed.length} soal berhasil dibaca dari Excel.`, "success");
-        } catch (err) {
-          showToast("Gagal membaca Excel: " + err.message, "error");
+          showToast(`${aiQuestions.length} soal Excel berhasil disinkronkan dengan Gemini AI!`, "success");
+          return;
         }
-      };
-      reader.readAsArrayBuffer(file);
+
+        const parsed = parseExcelMatrixLocally(matrix);
+        if (parsed.length === 0) {
+          showToast("Kolom Excel tidak standar. Coba klik tombol 'AI Sync' agar AI mengenali struktur tabel otomatis.", "error");
+          return;
+        }
+        stagedImportQuestions = [...stagedImportQuestions, ...parsed];
+        renderImportPreview();
+        const warnCount = parsed.filter(q => q._syncStatus === "warn").length;
+        showToast(`${parsed.length} soal dibaca dari Excel${warnCount > 0 ? ` (${warnCount} perlu cek kunci)` : ' & tersinkron'}.`, warnCount > 0 ? "warning" : "success");
+      } catch (err) {
+        setAiImportProgress(false);
+        showToast("Gagal membaca Excel: " + err.message, "error");
+      }
     }
 
-    // Smart Text Parser untuk Word (.docx) & PDF (.pdf)
-    function parsePlainTextToQuestions(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // ==================== SMART TEXT PARSER (WORD & PDF + KUNCI TERPISAH) ====================
+    function splitInlineOptions(line) {
+      const norm = normalizeFullwidth(line);
+      if (/(?:^|\s)A[\.\)]\s+.+\s+B[\.\)]\s+/i.test(norm)) {
+        return norm.split(/\s+(?=[A-Ea-e][\.\)]\s+)/);
+      }
+      if (/①.+②/.test(norm)) {
+        return norm.split(/\s*(?=[①②③④⑤])/);
+      }
+      return [line];
+    }
+
+    function parsePlainTextToQuestions(rawText, sourceLabel = "Dokumen") {
+      let mainText = String(rawText || "");
+      let separateKeyMap = {};
+      const keySectionRegex = /\n\s*(?:={2,}|-{2,})?\s*(?:kunci\s*jawaban|daftar\s*jawaban|answer\s*key|解答一覧|正解一覧|【解答】|【正解】)[\s\S]*$/i;
+      const keyMatch = mainText.match(keySectionRegex);
+      if (keyMatch && keyMatch.index > mainText.length * 0.35) {
+        const extracted = extractAnswerKeyMapFromText(keyMatch[0]);
+        if (Object.keys(extracted.map).length >= 2) {
+          separateKeyMap = extracted.map;
+          mainText = mainText.slice(0, keyMatch.index);
+        }
+      }
+
+      const rawLines = mainText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = [];
+      rawLines.forEach(l => {
+        splitInlineOptions(l).forEach(sub => {
+          if (sub.trim()) lines.push(sub.trim());
+        });
+      });
+
       const questions = [];
       let current = null;
+      let activeInstruction = DEFAULT_Q_INSTRUCTION;
 
       const pushCurrent = () => {
         if (current && current.question && current.options.length >= 2) {
+          if (!current._hasExplicitAnswer && separateKeyMap[current._origNum] !== undefined) {
+            const res = resolveAnswerIndex(separateKeyMap[current._origNum], current.options, false, "");
+            if (res.matched) {
+              current.answerIndex = res.index;
+              current._hasExplicitAnswer = true;
+              current._syncStatus = "ok";
+              current._syncNote = `Kunci #${current._origNum} tersinkron dari daftar kunci`;
+            }
+          }
+          if (!current._hasExplicitAnswer) {
+            current._syncStatus = "warn";
+            current._syncNote = "Kunci jawaban tidak tertulis (default Opsi 1 — klik kunci yang benar)";
+          }
           if (current.answerIndex < 0 || current.answerIndex >= current.options.length) current.answerIndex = 0;
           questions.push(current);
         }
       };
 
-      for (const line of lines) {
-        // Deteksi Jawaban: A / 1
-        const ansMatch = line.match(/^(?:jawaban|kunci|answer|正解)\s*[:：]\s*([A-Da-d1-4])/i);
+      const startNewQuestion = (num, qText) => {
+        pushCurrent();
+        current = {
+          _origNum: num || (questions.length + 1),
+          _hasExplicitAnswer: false,
+          _syncStatus: "ok",
+          _syncNote: "",
+          _source: sourceLabel,
+          instruction: activeInstruction,
+          question: qText.trim(),
+          imageSvg: "",
+          imageUrl: "",
+          audioUrl: "",
+          options: [],
+          answerIndex: 0,
+          explanation: ""
+        };
+      };
+
+      for (const rawLine of lines) {
+        const normLine = normalizeFullwidth(rawLine);
+
+        if (/^(?:instruksi|petunjuk|指示)\s*[:：]/i.test(normLine) || (/正(?:\(ただ\))?しいものを/.test(rawLine) && rawLine.length < 110 && !/^\d+[\.\)]/.test(normLine))) {
+          activeInstruction = rawLine.replace(/^(?:instruksi|petunjuk|指示)\s*[:：]\s*/i, "").trim();
+          continue;
+        }
+
+        const ansMatch = normLine.match(/^(?:【?(?:jawaban(?:\s*benar)?|kunci(?:\s*jawaban)?|answer|ans|正解|正答|答え|解答)】?)\s*[:：]?\s*(.+)$/i);
         if (ansMatch && current) {
-          const val = ansMatch[1].toUpperCase();
-          const map = { A: 0, B: 1, C: 2, D: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
-          current.answerIndex = map[val] ?? 0;
-          continue;
-        }
-
-        // Deteksi Pembahasan:
-        const expMatch = line.match(/^(?:pembahasan|penjelasan|explanation|解説)\s*[:：]\s*(.+)/i);
-        if (expMatch && current) {
-          current.explanation = expMatch[1].trim();
-          continue;
-        }
-
-        // Deteksi Opsi A. / B. / (1) / 1)
-        const optLetterMatch = line.match(/^([A-Da-d])[\.\)]\s+(.+)/);
-        if (optLetterMatch && current) {
-          current.options.push(optLetterMatch[2].trim());
-          continue;
-        }
-
-        // Deteksi Nomor Soal baru (1. ... / Soal 1: ...)
-        const qNumMatch = line.match(/^(?:soal\s*)?(\d+)[\.\)]\s+(.+)/i);
-        if (qNumMatch) {
-          const num = Number(qNumMatch[1]);
-          // Jika sedang di dalam soal dan belum ada opsi huruf, angka 1-4 berurutan bisa jadi opsi
-          if (current && current.options.length < 4 && num === current.options.length + 1 && !line.endsWith("?") && !line.endsWith("か。")) {
-            current.options.push(qNumMatch[2].trim());
+          const val = ansMatch[1].trim();
+          const res = resolveAnswerIndex(val, current.options, false, val);
+          if (res.matched) {
+            current.answerIndex = res.index;
+            current._hasExplicitAnswer = true;
+            current._syncStatus = "ok";
           } else {
-            pushCurrent();
-            current = {
-              instruction: "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
-              question: qNumMatch[2].trim(),
-              imageSvg: "",
-              imageUrl: "",
-              audioUrl: "",
-              options: [],
-              answerIndex: 0,
-              explanation: ""
-            };
+            current._pendingRawAns = val;
           }
           continue;
         }
 
-        // Lanjutan teks pertanyaan jika belum ada opsi
-        if (current && current.options.length === 0) {
-          current.question += " " + line;
+        const expMatch = normLine.match(/^(?:【?(?:pembahasan|penjelasan|explanation|alasan|解説|理由)】?)\s*[:：]?\s*(.+)$/i);
+        if (expMatch && current) {
+          current.explanation = current.explanation ? (current.explanation + " " + expMatch[1].trim()) : expMatch[1].trim();
+          continue;
+        }
+
+        const hasCorrectMarker = /(?:^[\*✓✔✅]|[\*✓✔✅]$|\[(?:benar|kunci|correct|正解)\])/i.test(rawLine);
+        const cleanRawForOpt = rawLine.replace(/\[(?:benar|kunci|correct|正解)\]/gi, "").trim();
+        const cleanNormForOpt = normalizeFullwidth(cleanRawForOpt);
+
+        const optAlphaMatch = cleanNormForOpt.match(/^[\*✓✔✅\s]*[\(]?([A-Ea-e])[\)\.\:：]\s+(.+)/);
+        const optCircledMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([①②③④⑤])\s*(.+)/);
+        const optKataMatch = cleanRawForOpt.match(/^[\*✓✔✅\s]*([アイウエオ])[\.\)．）：:\s]+(.+)/);
+
+        if ((optAlphaMatch || optCircledMatch || optKataMatch) && current) {
+          const optText = stripOptionPrefix((optAlphaMatch ? optAlphaMatch[2] : (optCircledMatch ? optCircledMatch[2] : optKataMatch[2])).trim());
+          if (hasCorrectMarker) {
+            current.answerIndex = current.options.length;
+            current._hasExplicitAnswer = true;
+            current._syncStatus = "ok";
+            current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
+          }
+          current.options.push(optText);
+          if (current._pendingRawAns && !current._hasExplicitAnswer) {
+            const res = resolveAnswerIndex(current._pendingRawAns, current.options, false, current._pendingRawAns);
+            if (res.matched) {
+              current.answerIndex = res.index;
+              current._hasExplicitAnswer = true;
+              current._syncStatus = "ok";
+            }
+          }
+          continue;
+        }
+
+        const explicitQMatch = cleanNormForOpt.match(/^(?:【?(?:soal|no\.?|q\.?|問|問題|第)\s*(\d+)\s*(?:問)?】?)\s*[\.\):：]?\s*(.+)$/i);
+        if (explicitQMatch) {
+          startNewQuestion(Number(explicitQMatch[1]), explicitQMatch[2]);
+          continue;
+        }
+
+        const qNumMatch = cleanNormForOpt.match(/^[\*✓✔✅\s]*[\(]?(\d+)[\)\.]\s+(.+)/);
+        if (qNumMatch) {
+          const num = Number(qNumMatch[1]);
+          const body = qNumMatch[2].trim();
+          const looksLikeQuestion = /[？?]$|ですか[。．]?$|どれですか|何ですか|選んでください|正しいのは|誤っているのは/.test(body);
+
+          if (current && current.options.length < 5 && num === current.options.length + 1 && !looksLikeQuestion && !(current.options.length >= 2 && num === current._origNum + 1)) {
+            if (hasCorrectMarker) {
+              current.answerIndex = current.options.length;
+              current._hasExplicitAnswer = true;
+              current._syncStatus = "ok";
+              current._syncNote = "Kunci terdeteksi dari penanda benar/tebal";
+            }
+            current.options.push(stripOptionPrefix(body));
+          } else {
+            startNewQuestion(num, body);
+          }
+          continue;
+        }
+
+        if (current) {
+          if (current.explanation) {
+            current.explanation += " " + rawLine;
+          } else if (current.options.length === 0) {
+            current.question += " " + rawLine;
+          }
         }
       }
       pushCurrent();
       return questions;
     }
 
-    // 3. Word (.docx) Import
-    async function parseWordImport() {
+    // ==================== 3. SMART WORD (.docx) IMPORT ====================
+    async function extractRichTextFromDocx(arrayBuffer) {
+      const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer });
+      const parser = new DOMParser();
+      const docDom = parser.parseFromString(htmlRes.value || "", "text/html");
+
+      const tables = Array.from(docDom.querySelectorAll("table"));
+      const tableMatrix = [];
+      tables.forEach(tbl => {
+        const rows = Array.from(tbl.querySelectorAll("tr")).map(tr =>
+          Array.from(tr.querySelectorAll("th, td")).map(td => td.textContent.trim())
+        );
+        if (rows.length >= 2 && rows[0].length >= 4) {
+          tableMatrix.push(...rows);
+        }
+      });
+
+      const lines = [];
+      const walkBlocks = (root) => {
+        Array.from(root.children).forEach(el => {
+          const tag = el.tagName.toLowerCase();
+          if (tag === "table") {
+            Array.from(el.querySelectorAll("tr")).forEach(tr => {
+              const cells = Array.from(tr.querySelectorAll("th, td")).map(c => c.textContent.trim()).filter(Boolean);
+              if (cells.length > 0) lines.push(cells.join(" | "));
+            });
+          } else if (tag === "ul" || tag === "ol") {
+            Array.from(el.querySelectorAll("li")).forEach((li, idx) => {
+              const txt = li.textContent.trim();
+              if (!txt) return;
+              const isBoldOnly = li.querySelector("strong, b, mark") && li.querySelector("strong, b, mark").textContent.trim() === txt;
+              const prefix = tag === "ol" ? `${idx + 1}. ` : "";
+              lines.push(`${prefix}${txt}${isBoldOnly ? " [BENAR]" : ""}`);
+            });
+          } else if (["p", "div", "h1", "h2", "h3", "h4"].includes(tag)) {
+            const rawTxt = el.textContent.trim();
+            if (!rawTxt) return;
+            const boldEl = el.querySelector("strong, b, mark");
+            const isOptionLine = /^(?:[\(（]?[A-Ea-e1-4①-④][\)）\.\:：]\s+)/.test(normalizeFullwidth(rawTxt));
+            const isFullyMarked = isOptionLine && boldEl && boldEl.textContent.trim().length >= rawTxt.length * 0.85;
+            lines.push(isFullyMarked ? `${rawTxt} [BENAR]` : rawTxt);
+          }
+        });
+      };
+      walkBlocks(docDom.body);
+
+      const rawFallback = (await window.mammoth.extractRawText({ arrayBuffer })).value || "";
+      return {
+        structuredText: lines.length > 0 ? lines.join("\n") : rawFallback,
+        tableMatrix
+      };
+    }
+
+    async function parseWordImport(forceAi = false) {
       const file = document.getElementById("import-word-file").files[0];
       if (!file) {
         showToast("Pilih file Word (.docx) terlebih dahulu.", "warning");
@@ -3993,22 +5188,87 @@
       }
       try {
         const arrayBuffer = await file.arrayBuffer();
-        const result = await window.mammoth.extractRawText({ arrayBuffer });
-        const parsed = parsePlainTextToQuestions(result.value || "");
+        const { structuredText, tableMatrix } = await extractRichTextFromDocx(arrayBuffer);
+
+        if (shouldUseAi(forceAi)) {
+          const aiQuestions = await extractQuestionsWithAI(structuredText, "Word (.docx)");
+          setAiImportProgress(false);
+          if (aiQuestions.length === 0) {
+            showToast("AI tidak menemukan soal pilihan ganda yang valid di file Word ini.", "warning");
+            return;
+          }
+          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+          renderImportPreview();
+          showToast(`${aiQuestions.length} soal Word berhasil disinkronkan dengan Gemini AI!`, "success");
+          return;
+        }
+
+        let parsed = tableMatrix.length >= 2 ? parseExcelMatrixLocally(tableMatrix) : [];
         if (parsed.length === 0) {
-          showToast("Tidak ditemukan pola soal bernomor di file Word. Pastikan format: 1. Pertanyaan, A. Opsi, Jawaban: A", "warning");
+          parsed = parsePlainTextToQuestions(structuredText, "Word");
+        }
+
+        if (parsed.length === 0) {
+          showToast("Pola soal di Word belum terbaca parser lokal. Klik tombol 'AI Sync' agar Gemini AI mengekstrak & menyinkronkannya.", "warning");
           return;
         }
         stagedImportQuestions = [...stagedImportQuestions, ...parsed];
         renderImportPreview();
-        showToast(`${parsed.length} soal berhasil diekstrak dari Word (.docx).`, "success");
+        const warnCount = parsed.filter(q => q._syncStatus === "warn").length;
+        showToast(`${parsed.length} soal diekstrak dari Word${warnCount > 0 ? ` (${warnCount} perlu cek kunci)` : ' & tersinkron'}.`, warnCount > 0 ? "warning" : "success");
       } catch (err) {
+        setAiImportProgress(false);
         showToast("Gagal membaca Word: " + err.message, "error");
       }
     }
 
-    // 4. PDF (.pdf) Import
-    async function parsePDFImport() {
+    // ==================== 4. LAYOUT-AWARE PDF (.pdf) + AI VISION IMPORT ====================
+    async function extractLayoutAwareTextFromPdf(pdf) {
+      let fullText = "";
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const items = (content.items || [])
+          .filter(it => it.str && it.str.trim() !== "")
+          .map(it => ({
+            str: it.str,
+            x: it.transform ? it.transform[4] : 0,
+            y: it.transform ? it.transform[5] : 0,
+            h: Math.abs(it.height || (it.transform ? it.transform[3] : 10)) || 10
+          }));
+
+        items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+        const rows = [];
+        for (const it of items) {
+          let row = rows.find(r => Math.abs(r.y - it.y) <= Math.max(4, Math.min(r.h, it.h) * 0.55));
+          if (!row) {
+            row = { y: it.y, h: it.h, items: [] };
+            rows.push(row);
+          }
+          row.items.push(it);
+        }
+
+        rows.sort((a, b) => b.y - a.y);
+        const pageLines = rows.map(r => {
+          r.items.sort((a, b) => a.x - b.x);
+          let lineStr = "";
+          let prevEnd = null;
+          for (const it of r.items) {
+            if (prevEnd !== null && (it.x - prevEnd) > 6) {
+              lineStr += " ";
+            }
+            lineStr += it.str;
+            prevEnd = it.x + (it.str.length * it.h * 0.5);
+          }
+          return lineStr.trim();
+        }).filter(Boolean);
+
+        fullText += pageLines.join("\n") + "\n";
+      }
+      return fullText;
+    }
+
+    async function parsePDFImport(forceAi = false) {
       const file = document.getElementById("import-pdf-file").files[0];
       if (!file) {
         showToast("Pilih file PDF terlebih dahulu.", "warning");
@@ -4021,22 +5281,43 @@
       try {
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        let fullText = "";
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const content = await page.getTextContent();
-          const strings = content.items.map(item => item.str);
-          fullText += strings.join("\n") + "\n";
+        const fullText = await extractLayoutAwareTextFromPdf(pdf);
+        const isLikelyScanned = fullText.replace(/\s+/g, "").length < (pdf.numPages * 25);
+
+        if (shouldUseAi(forceAi)) {
+          let aiQuestions = [];
+          if (isLikelyScanned) {
+            aiQuestions = await extractScannedPdfWithAiVision(pdf);
+          } else {
+            aiQuestions = await extractQuestionsWithAI(fullText, "PDF");
+          }
+          setAiImportProgress(false);
+          if (aiQuestions.length === 0) {
+            showToast("AI tidak menemukan soal pilihan ganda yang valid di PDF ini.", "warning");
+            return;
+          }
+          stagedImportQuestions = [...stagedImportQuestions, ...aiQuestions];
+          renderImportPreview();
+          showToast(`${aiQuestions.length} soal PDF berhasil disinkronkan dengan Gemini AI!`, "success");
+          return;
         }
-        const parsed = parsePlainTextToQuestions(fullText);
+
+        if (isLikelyScanned) {
+          showToast("PDF ini terdeteksi berupa scan/gambar. Isi Gemini API Key lalu klik tombol 'AI Sync' untuk membacanya otomatis dengan AI Vision.", "warning");
+          return;
+        }
+
+        const parsed = parsePlainTextToQuestions(fullText, "PDF");
         if (parsed.length === 0) {
-          showToast("Tidak ditemukan pola soal teks di PDF ini (PDF hasil scan gambar tidak dapat dibaca teksnya).", "warning");
+          showToast("Pola soal di PDF belum terbaca parser lokal. Klik tombol 'AI Sync' agar Gemini AI mengekstrak & menyinkronkannya.", "warning");
           return;
         }
         stagedImportQuestions = [...stagedImportQuestions, ...parsed];
         renderImportPreview();
-        showToast(`${parsed.length} soal berhasil diekstrak dari PDF.`, "success");
+        const warnCount = parsed.filter(q => q._syncStatus === "warn").length;
+        showToast(`${parsed.length} soal diekstrak dari PDF${warnCount > 0 ? ` (${warnCount} perlu cek kunci)` : ' & tersinkron'}.`, warnCount > 0 ? "warning" : "success");
       } catch (err) {
+        setAiImportProgress(false);
         showToast("Gagal membaca PDF: " + err.message, "error");
       }
     }
@@ -4261,6 +5542,17 @@
       parseExcelImport,
       parseWordImport,
       parsePDFImport,
+      saveAiImportConfig,
+      handleAiImportToggle,
+      testGeminiApiKey,
+      runAiAuditOnStaged,
+      setImportItemAnswer,
+      markImportItemSynced,
+      updateImportItemExplanation,
+      toggleSeparateKeyPanel,
+      applySeparateAnswerKey,
+      autoCleanStagedOptions,
+      renderImportPreview,
       removeImportItem,
       clearImportPreview,
       saveImportedQuestions,
@@ -4282,6 +5574,7 @@
     // ==================== BOOTSTRAP APP ====================
     function bootstrapApp() {
       if (window.lucide) window.lucide.createIcons();
+      initAiImportUI();
       initFirebase();
     }
 
