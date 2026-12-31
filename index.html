@@ -1253,8 +1253,9 @@
               <i data-lucide="users" class="w-5 h-5"></i>
             </div>
             <div>
-              <p class="text-xs text-gray-500">Total Peserta</p>
+              <p class="text-xs text-gray-500">Total Sesi / Peserta</p>
               <p id="kpi-total-students" class="text-xl font-extrabold text-gray-900">0</p>
+              <p id="kpi-unique-students" class="text-[11px] text-gray-500 font-medium">0 peserta unik</p>
             </div>
           </div>
           <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
@@ -1286,28 +1287,64 @@
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 flex-wrap">
-            <label class="text-xs font-bold text-gray-600">Filter Paket:</label>
-            <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="px-3 py-1.5 border rounded-lg text-xs font-medium outline-none">
-              <option value="ALL">Semua Paket Ujian</option>
-            </select>
-            <span class="text-xs text-gray-500 flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Real-time Sync
-            </span>
+        <!-- Toolbar Filter, Mode Tampilan (Riwayat vs Mapping Penilaian), Search & Export -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <!-- Switcher Mode Tampilan -->
+              <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden bg-gray-50 p-0.5">
+                <button type="button" id="monitor-mode-list" onclick="setMonitorViewMode('list')" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i> Riwayat Pengerjaan
+                </button>
+                <button type="button" id="monitor-mode-mapping" onclick="setMonitorViewMode('mapping')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5">
+                  <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Mapping Penilaian (Ke-1, 2, 3...)
+                </button>
+              </div>
+              <span class="text-xs text-gray-500 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Real-time Sync
+              </span>
+            </div>
+
+            <button type="button" onclick="exportMonitorExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Rekap &amp; Mapping (.xlsx)
+            </button>
           </div>
-          <button type="button" onclick="exportMonitorExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Rekap Nilai (.xlsx)
-          </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t">
+            <div class="sm:col-span-5 flex items-center gap-2">
+              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Paket:</label>
+              <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="flex-1 px-3 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+                <option value="ALL">Semua Paket Ujian</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4 flex items-center gap-2">
+              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Pengerjaan:</label>
+              <select id="monitor-filter-attempt" onchange="renderMonitorTable()" class="flex-1 px-3 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+                <option value="ALL">Semua Pengerjaan</option>
+                <option value="1">Pengerjaan Ke-1 (Pertama)</option>
+                <option value="2">Pengerjaan Ke-2 (Kedua)</option>
+                <option value="3">Pengerjaan Ke-3 (Ketiga)</option>
+                <option value="4PLUS">Pengerjaan Ke-4 dst.</option>
+                <option value="LATEST">Pengerjaan Terakhir Saja</option>
+                <option value="BEST">Skor Terbaik per Peserta</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3 relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="monitor-search-student" oninput="renderMonitorTable()" placeholder="Cari nama / kelas..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
+            </div>
+          </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <!-- VIEW A: TABEL RIWAYAT PENGERJAAN (DENGAN BADGE KE-1, KE-2, KE-3, DST.) -->
+        <div id="monitor-list-view" class="bg-white rounded-xl shadow-sm border overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs sm:text-sm">
               <thead class="bg-gray-50 border-b text-gray-600 uppercase text-[11px]">
                 <tr>
                   <th class="px-4 py-3">Peserta</th>
                   <th class="px-4 py-3">Token / Paket</th>
+                  <th class="px-4 py-3 text-center">Pengerjaan</th>
                   <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3 text-center">Skor</th>
                   <th class="px-4 py-3 text-center">Pelanggaran</th>
@@ -1316,6 +1353,23 @@
                 </tr>
               </thead>
               <tbody id="monitor-table-body" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VIEW B: MAPPING PENILAIAN HORIZONTAL (PER PESERTA: KE-1 | KE-2 | KE-3 | ... | RINGKASAN) -->
+        <div id="monitor-mapping-view" class="hidden bg-white rounded-xl shadow-sm border overflow-hidden">
+          <div class="px-4 py-2.5 bg-[#eef4e6]/70 border-b border-[#cde0b5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#3f5b1c]">
+            <span class="font-bold flex items-center gap-1.5">
+              <i data-lucide="table-2" class="w-4 h-4 text-[#5c822c]"></i>
+              Matriks Mapping Penilaian per Peserta (Pengerjaan Ke-1, Ke-2, Ke-3, dst.)
+            </span>
+            <span id="monitor-mapping-summary" class="font-semibold">0 baris peserta</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead id="monitor-mapping-thead" class="bg-gray-50 border-b text-gray-600 uppercase text-[11px]"></thead>
+              <tbody id="monitor-mapping-tbody" class="divide-y divide-gray-100"></tbody>
             </table>
           </div>
         </div>
@@ -7739,78 +7793,389 @@ ${JSON.stringify(payload)}`;
       }
     }
 
-    // ==================== MONITORING & EXPORT REKAP NILAI ====================
+    // ==================== MONITORING, ATTEMPT TRACKING & MAPPING PENILAIAN ====================
+    let monitorViewMode = "list"; // "list" | "mapping"
+
+    function setMonitorViewMode(mode) {
+      monitorViewMode = mode === "mapping" ? "mapping" : "list";
+      const btnList = document.getElementById("monitor-mode-list");
+      const btnMap = document.getElementById("monitor-mode-mapping");
+      const listView = document.getElementById("monitor-list-view");
+      const mapView = document.getElementById("monitor-mapping-view");
+      const attemptFilterWrap = document.getElementById("monitor-filter-attempt");
+
+      if (btnList && btnMap) {
+        if (monitorViewMode === "list") {
+          btnList.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5";
+          btnMap.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5";
+        } else {
+          btnMap.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5";
+          btnList.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5";
+        }
+      }
+      if (listView) listView.classList.toggle("hidden", monitorViewMode !== "list");
+      if (mapView) mapView.classList.toggle("hidden", monitorViewMode !== "mapping");
+      if (attemptFilterWrap) attemptFilterWrap.disabled = (monitorViewMode === "mapping");
+      renderMonitorTable();
+    }
+
+    function normalizeMonitorKey(str) {
+      return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function getAttemptOrdinalLabel(num) {
+      const n = Number(num) || 1;
+      const names = { 1: "Pertama", 2: "Kedua", 3: "Ketiga", 4: "Keempat", 5: "Kelima" };
+      return names[n] ? `Ke-${n} (${names[n]})` : `Ke-${n}`;
+    }
+
+    function getAttemptBadgeClass(num) {
+      const n = Number(num) || 1;
+      if (n === 1) return "bg-emerald-100 text-emerald-900 border-emerald-300";
+      if (n === 2) return "bg-sky-100 text-sky-900 border-sky-300";
+      if (n === 3) return "bg-violet-100 text-violet-900 border-violet-300";
+      return "bg-amber-100 text-amber-900 border-amber-300";
+    }
+
+    // Hitung urutan pengerjaan ke-1, ke-2, ke-3, dst. secara kronologis per (Nama Peserta + Paket Ujian)
+    function computeAnnotatedSessions(allSessions) {
+      const groups = new Map();
+      (allSessions || []).forEach(s => {
+        const studentKey = normalizeMonitorKey(s.studentName) || normalizeMonitorKey(s.studentId) || s.id;
+        const examKey = normalizeMonitorKey(s.examId || s.token || s.examTitle);
+        const groupKey = `${studentKey}|||${examKey}`;
+        if (!groups.has(groupKey)) groups.set(groupKey, []);
+        groups.get(groupKey).push(s);
+      });
+
+      const metaById = new Map();
+      const groupSummaries = [];
+
+      groups.forEach((arr, groupKey) => {
+        // Urutkan kronologis (paling lama = Pengerjaan ke-1)
+        const chronological = [...arr].sort((a, b) => (Number(a.startTime) || 0) - (Number(b.startTime) || 0));
+        const totalAttempts = chronological.length;
+
+        // Tentukan sesi skor terbaik (di antara yang sudah selesai)
+        const finished = chronological.filter(x => x.status !== "Mengerjakan");
+        let bestSession = null;
+        finished.forEach(x => {
+          if (!bestSession) {
+            bestSession = x;
+          } else {
+            const xPass = x.overallPassed ? 1 : 0;
+            const bPass = bestSession.overallPassed ? 1 : 0;
+            if (xPass > bPass || (xPass === bPass && (Number(x.score) || 0) > (Number(bestSession.score) || 0))) {
+              bestSession = x;
+            }
+          }
+        });
+
+        let prevFinishedScore = null;
+        const annotatedAttempts = chronological.map((s, idx) => {
+          const attemptNumber = idx + 1;
+          const isLatest = attemptNumber === totalAttempts;
+          const isBest = !!(bestSession && bestSession.id === s.id);
+          let scoreDelta = null;
+          if (s.status !== "Mengerjakan") {
+            if (prevFinishedScore !== null) {
+              scoreDelta = (Number(s.score) || 0) - prevFinishedScore;
+            }
+            prevFinishedScore = Number(s.score) || 0;
+          }
+          const meta = {
+            attemptNumber,
+            totalAttempts,
+            isLatest,
+            isBest,
+            scoreDelta,
+            groupKey
+          };
+          metaById.set(s.id, meta);
+          return { ...s, _attempt: meta };
+        });
+
+        const latestSess = annotatedAttempts[annotatedAttempts.length - 1];
+        const firstFinished = finished[0] || null;
+        const lastFinished = finished[finished.length - 1] || null;
+        const overallDelta = (firstFinished && lastFinished && finished.length >= 2)
+          ? (Number(lastFinished.score) || 0) - (Number(firstFinished.score) || 0)
+          : null;
+
+        groupSummaries.push({
+          groupKey,
+          studentName: latestSess.studentName || "-",
+          studentId: latestSess.studentId || "-",
+          examId: latestSess.examId || "",
+          token: latestSess.token || "-",
+          examTitle: latestSess.examTitle || "-",
+          latestStartTime: Number(latestSess.startTime) || 0,
+          attempts: annotatedAttempts,
+          totalAttempts,
+          bestSession,
+          firstFinished,
+          lastFinished,
+          overallDelta,
+          anyPassed: finished.some(x => x.overallPassed || (!x.isMultiSession && Number(x.score) >= 65))
+        });
+      });
+
+      const annotatedList = (allSessions || []).map(s => ({
+        ...s,
+        _attempt: metaById.get(s.id) || { attemptNumber: 1, totalAttempts: 1, isLatest: true, isBest: false, scoreDelta: null }
+      }));
+
+      groupSummaries.sort((a, b) => b.latestStartTime - a.latestStartTime);
+      return { annotatedList, groupSummaries };
+    }
+
     function renderMonitorTable() {
       const tbody = document.getElementById("monitor-table-body");
-      const filterExam = document.getElementById("monitor-filter-exam").value;
-      const filtered = filterExam === "ALL" ? sessionsList : sessionsList.filter(s => s.examId === filterExam);
+      const filterExam = document.getElementById("monitor-filter-exam")?.value || "ALL";
+      const filterAttempt = document.getElementById("monitor-filter-attempt")?.value || "ALL";
+      const searchQ = normalizeMonitorKey(document.getElementById("monitor-search-student")?.value || "");
 
-      // Update KPI Cards
-      const finished = filtered.filter(s => s.status !== "Mengerjakan");
+      // Anotasi seluruh sesi agar nomor pengerjaan ke-1, ke-2, ke-3 konsisten
+      const { annotatedList, groupSummaries } = computeAnnotatedSessions(sessionsList);
+
+      // Filter paket & pencarian nama/kelas
+      const baseFiltered = annotatedList.filter(s => {
+        if (filterExam !== "ALL" && s.examId !== filterExam) return false;
+        if (searchQ) {
+          const hay = normalizeMonitorKey(`${s.studentName} ${s.studentId} ${s.token} ${s.examTitle}`);
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      // Filter pengerjaan (khusus tampilan riwayat)
+      const listFiltered = baseFiltered.filter(s => {
+        const a = s._attempt;
+        if (filterAttempt === "1") return a.attemptNumber === 1;
+        if (filterAttempt === "2") return a.attemptNumber === 2;
+        if (filterAttempt === "3") return a.attemptNumber === 3;
+        if (filterAttempt === "4PLUS") return a.attemptNumber >= 4;
+        if (filterAttempt === "LATEST") return a.isLatest;
+        if (filterAttempt === "BEST") return a.isBest;
+        return true;
+      });
+
+      // Update KPI Cards berdasarkan filter paket & pencarian
+      const kpiSource = monitorViewMode === "list" ? listFiltered : baseFiltered;
+      const finished = kpiSource.filter(s => s.status !== "Mengerjakan");
       const avgScore = finished.length > 0
         ? Math.round(finished.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / finished.length)
         : 0;
-      const activeCount = filtered.filter(s => s.status === "Mengerjakan").length;
-      const cheatCount = filtered.filter(s => (Number(s.violations) || 0) > 0 || (Number(s.aiWarnings) || 0) > 0).length;
+      const activeCount = kpiSource.filter(s => s.status === "Mengerjakan").length;
+      const cheatCount = kpiSource.filter(s => (Number(s.violations) || 0) > 0 || (Number(s.aiWarnings) || 0) > 0).length;
+      const uniqueStudentCount = new Set(kpiSource.map(s => normalizeMonitorKey(s.studentName) || normalizeMonitorKey(s.studentId) || s.id)).size;
 
       const kpiTotal = document.getElementById("kpi-total-students");
       if (kpiTotal) {
-        kpiTotal.textContent = filtered.length;
+        kpiTotal.textContent = kpiSource.length;
+        const uniqEl = document.getElementById("kpi-unique-students");
+        if (uniqEl) uniqEl.textContent = `${uniqueStudentCount} peserta unik`;
         document.getElementById("kpi-active-students").textContent = activeCount;
         document.getElementById("kpi-avg-score").textContent = avgScore;
         document.getElementById("kpi-cheating-count").textContent = cheatCount;
       }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Belum ada data peserta ujian.</td></tr>`;
+      // ===== RENDER VIEW A: TABEL RIWAYAT PENGERJAAN =====
+      if (listFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">Belum ada data peserta ujian yang cocok dengan filter.</td></tr>`;
+      } else {
+        tbody.innerHTML = listFiltered.map(s => {
+          const att = s._attempt;
+          const statusColor = s.status === "Mengerjakan"
+            ? "bg-blue-100 text-blue-800"
+            : (s.status === "Auto-Submit" ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800");
+          const timeStr = s.startTime ? new Date(s.startTime).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" }) : "-";
+          const deltaHtml = att.scoreDelta !== null
+            ? `<div class="text-[10px] font-bold mt-0.5 ${att.scoreDelta > 0 ? 'text-emerald-700' : (att.scoreDelta < 0 ? 'text-red-600' : 'text-gray-500')}">
+                ${att.scoreDelta > 0 ? `▲ +${att.scoreDelta}%` : (att.scoreDelta < 0 ? `▼ ${att.scoreDelta}%` : '= Tetap')}
+               </div>`
+            : "";
+
+          return `
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3">
+                <div class="font-bold text-gray-900">${escapeHtml(s.studentName)}</div>
+                <div class="text-[11px] text-gray-500">${escapeHtml(s.studentId)}</div>
+              </td>
+              <td class="px-4 py-3">
+                <div class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(s.token)}</div>
+                <div class="text-[11px] text-gray-500 truncate max-w-[180px]">${escapeHtml(s.examTitle)}</div>
+              </td>
+              <td class="px-4 py-3 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${getAttemptBadgeClass(att.attemptNumber)}">
+                  ${escapeHtml(getAttemptOrdinalLabel(att.attemptNumber))}
+                </span>
+                <div class="text-[10px] text-gray-500 mt-0.5">
+                  ${att.totalAttempts > 1 ? `Total ${att.totalAttempts}x` : '1x percobaan'}${att.isBest && att.totalAttempts > 1 ? ' · <span class="text-emerald-700 font-bold">★ Terbaik</span>' : ''}
+                </div>
+                ${deltaHtml}
+              </td>
+              <td class="px-4 py-3">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusColor}">${escapeHtml(s.status)}</span>
+                ${s.submitType && s.submitType !== '-' && s.submitType !== 'Normal' ? `<div class="text-[10px] text-red-600 mt-0.5">${escapeHtml(s.submitType)}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 text-center">
+                ${s.status === "Mengerjakan" ? `<span class="text-xs text-blue-600 font-semibold jp-text">${escapeHtml(s.currentSessionName || '-')}</span>` : (
+                  s.isMultiSession
+                    ? `<div class="space-y-1 text-[11px]">
+                        <div class="flex items-center justify-center gap-1.5">
+                          <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学科 ${s.gakkaScore ?? '-'}%</span>
+                          <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実技 ${s.jitsugiScore ?? '-'}%</span>
+                        </div>
+                        <div class="text-[10px] font-extrabold ${s.overallPassed ? 'text-[#4e6f24]' : 'text-red-600'}">${s.overallPassed ? '✓ LULUS (総合合格)' : '✗ BELUM LULUS'}</div>
+                      </div>`
+                    : `<div class="font-extrabold text-base text-gray-900">${s.score}%</div>`
+                )}
+              </td>
+              <td class="px-4 py-3 text-center space-y-1">
+                <div>
+                  <span class="px-2 py-0.5 rounded font-bold text-xs ${s.violations > 0 ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}">
+                    ${s.violations || 0}/${s.maxViolations || 3}
+                  </span>
+                </div>
+                ${(s.aiWarnings || 0) > 0 ? `<div class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-block">AI Cam: ${s.aiWarnings}x</div>` : ''}
+              </td>
+              <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">${timeStr}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                <button type="button" onclick="openSessionLogsModal('${s.id}')" class="text-sky-700 hover:underline text-xs font-semibold">Log${Array.isArray(s.violationLogs) && s.violationLogs.length > 0 ? ` (${s.violationLogs.length})` : ''}</button>
+                <button type="button" onclick="deleteSession('${s.id}')" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // ===== RENDER VIEW B: MAPPING PENILAIAN PER PESERTA =====
+      const filteredGroups = groupSummaries.filter(g => {
+        if (filterExam !== "ALL" && g.examId !== filterExam) return false;
+        if (searchQ) {
+          const hay = normalizeMonitorKey(`${g.studentName} ${g.studentId} ${g.token} ${g.examTitle}`);
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      renderMonitorMappingTable(filteredGroups);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderMonitorMappingTable(groups) {
+      const thead = document.getElementById("monitor-mapping-thead");
+      const tbody = document.getElementById("monitor-mapping-tbody");
+      const sumEl = document.getElementById("monitor-mapping-summary");
+      if (!thead || !tbody) return;
+
+      const maxAttempts = Math.max(3, ...groups.map(g => g.totalAttempts || 0));
+      if (sumEl) sumEl.textContent = `${groups.length} peserta · maks ${maxAttempts} pengerjaan`;
+
+      const attemptHeaders = Array.from({ length: maxAttempts }, (_, i) => {
+        const n = i + 1;
+        return `<th class="px-3 py-3 text-center whitespace-nowrap">Pengerjaan ${n}</th>`;
+      }).join("");
+
+      thead.innerHTML = `
+        <tr>
+          <th class="px-4 py-3 whitespace-nowrap">Peserta</th>
+          <th class="px-3 py-3 whitespace-nowrap">Paket / Token</th>
+          ${attemptHeaders}
+          <th class="px-4 py-3 text-center whitespace-nowrap bg-[#eef4e6]/80 text-[#3f5b1c]">Ringkasan Mapping</th>
+        </tr>
+      `;
+
+      if (groups.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${maxAttempts + 3}" class="px-4 py-8 text-center text-gray-400">Belum ada data untuk dimapping.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(s => {
-        const statusColor = s.status === "Mengerjakan"
-          ? "bg-blue-100 text-blue-800"
-          : (s.status === "Auto-Submit" ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800");
-        const timeStr = s.startTime ? new Date(s.startTime).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" }) : "-";
+      tbody.innerHTML = groups.map(g => {
+        const cellsHtml = Array.from({ length: maxAttempts }, (_, i) => {
+          const s = g.attempts[i];
+          if (!s) {
+            return `<td class="px-3 py-3 text-center text-gray-300 text-xs">—</td>`;
+          }
+          const tStr = s.startTime ? new Date(s.startTime).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" }) : "-";
+          const isBest = g.bestSession && g.bestSession.id === s.id && g.totalAttempts > 1;
+          const delta = s._attempt ? s._attempt.scoreDelta : null;
+          const deltaBadge = delta !== null
+            ? `<span class="text-[10px] font-bold ${delta > 0 ? 'text-emerald-700' : (delta < 0 ? 'text-red-600' : 'text-gray-500')}">${delta > 0 ? `+${delta}%` : (delta < 0 ? `${delta}%` : '0%')}</span>`
+            : "";
+
+          if (s.status === "Mengerjakan") {
+            return `
+              <td class="px-3 py-2.5 text-center align-top">
+                <div class="inline-block p-2 rounded-lg border border-blue-200 bg-blue-50/70 min-w-[118px] space-y-1">
+                  <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">Mengerjakan</span>
+                  <div class="text-[11px] font-semibold text-blue-700 jp-text">${escapeHtml(s.currentSessionName || '-')}</div>
+                  <div class="text-[10px] text-gray-500">${tStr}</div>
+                </div>
+              </td>
+            `;
+          }
+
+          const passState = s.isMultiSession ? !!s.overallPassed : (Number(s.score) >= 65);
+          const cardCls = isBest
+            ? "border-[#5c822c] bg-[#eef4e6]/70 ring-1 ring-[#5c822c]/40"
+            : (passState ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40");
+
+          const scoreDetail = s.isMultiSession
+            ? `<div class="flex items-center justify-center gap-1 text-[10px] jp-text">
+                 <span class="px-1 py-0.5 rounded font-bold ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学 ${s.gakkaScore ?? '-'}%</span>
+                 <span class="px-1 py-0.5 rounded font-bold ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実 ${s.jitsugiScore ?? '-'}%</span>
+               </div>`
+            : `<div class="text-[10px] text-gray-600">${s.correctCount || 0}/${s.totalQuestions || 0} benar</div>`;
+
+          return `
+            <td class="px-3 py-2.5 text-center align-top">
+              <div onclick="openSessionLogsModal('${s.id}')" class="cursor-pointer hover:shadow-md transition inline-block p-2 rounded-lg border min-w-[126px] space-y-1 ${cardCls}" title="Klik untuk melihat log & detail pengawasan">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-sm ${passState ? 'text-[#4e6f24]' : 'text-red-700'}">${s.score}%</span>
+                  ${deltaBadge}
+                </div>
+                ${scoreDetail}
+                <div class="flex items-center justify-center gap-1 text-[10px]">
+                  <span class="font-bold ${passState ? 'text-emerald-700' : 'text-red-600'}">${passState ? '✓ Lulus' : '✗ Belum'}</span>
+                  ${isBest ? '<span class="text-[#4e6f24] font-extrabold">★</span>' : ''}
+                  ${(s.violations || 0) > 0 ? `<span class="text-red-600 font-bold" title="Pelanggaran">⚠${s.violations}</span>` : ''}
+                </div>
+                <div class="text-[10px] text-gray-500">${tStr}</div>
+              </div>
+            </td>
+          `;
+        }).join("");
+
+        const bestScoreTxt = g.bestSession ? `${g.bestSession.score}%` : "-";
+        const trendHtml = g.overallDelta !== null
+          ? `<div class="text-[11px] font-bold ${g.overallDelta > 0 ? 'text-emerald-700' : (g.overallDelta < 0 ? 'text-red-600' : 'text-gray-600')}">
+              ${g.firstFinished.score}% → ${g.lastFinished.score}% (${g.overallDelta > 0 ? `+${g.overallDelta}%` : `${g.overallDelta}%`})
+             </div>`
+          : `<div class="text-[10px] text-gray-500">${g.totalAttempts}x pengerjaan</div>`;
 
         return `
-          <tr class="hover:bg-gray-50">
-            <td class="px-4 py-3">
-              <div class="font-bold text-gray-900">${escapeHtml(s.studentName)}</div>
-              <div class="text-[11px] text-gray-500">${escapeHtml(s.studentId)}</div>
+          <tr class="hover:bg-gray-50/80">
+            <td class="px-4 py-3 align-top whitespace-nowrap">
+              <div class="font-bold text-gray-900">${escapeHtml(g.studentName)}</div>
+              <div class="text-[11px] text-gray-500">${escapeHtml(g.studentId)}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">${g.totalAttempts}x Pengerjaan</span>
             </td>
-            <td class="px-4 py-3">
-              <div class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(s.token)}</div>
-              <div class="text-[11px] text-gray-500 truncate max-w-[180px]">${escapeHtml(s.examTitle)}</div>
+            <td class="px-3 py-3 align-top">
+              <div class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(g.token)}</div>
+              <div class="text-[11px] text-gray-500 max-w-[160px] truncate">${escapeHtml(g.examTitle)}</div>
             </td>
-            <td class="px-4 py-3">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusColor}">${escapeHtml(s.status)}</span>
-              ${s.submitType && s.submitType !== '-' && s.submitType !== 'Normal' ? `<div class="text-[10px] text-red-600 mt-0.5">${escapeHtml(s.submitType)}</div>` : ''}
-            </td>
-            <td class="px-4 py-3 text-center">
-              ${s.status === "Mengerjakan" ? `<span class="text-xs text-blue-600 font-semibold jp-text">${escapeHtml(s.currentSessionName || '-')}</span>` : (
-                s.isMultiSession
-                  ? `<div class="space-y-1 text-[11px]">
-                      <div class="flex items-center justify-center gap-1.5">
-                        <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学科 ${s.gakkaScore ?? '-'}%</span>
-                        <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実技 ${s.jitsugiScore ?? '-'}%</span>
-                      </div>
-                      <div class="text-[10px] font-extrabold ${s.overallPassed ? 'text-[#4e6f24]' : 'text-red-600'}">${s.overallPassed ? '✓ LULUS (総合合格)' : '✗ BELUM LULUS'}</div>
-                    </div>`
-                  : `<div class="font-extrabold text-base text-gray-900">${s.score}%</div>`
-              )}
-            </td>
-            <td class="px-4 py-3 text-center space-y-1">
-              <div>
-                <span class="px-2 py-0.5 rounded font-bold text-xs ${s.violations > 0 ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}">
-                  ${s.violations || 0}/${s.maxViolations || 3}
-                </span>
-              </div>
-              ${(s.aiWarnings || 0) > 0 ? `<div class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-block">AI Cam: ${s.aiWarnings}x</div>` : ''}
-            </td>
-            <td class="px-4 py-3 text-xs text-gray-500">${timeStr}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-              <button type="button" onclick="openSessionLogsModal('${s.id}')" class="text-sky-700 hover:underline text-xs font-semibold">Log${Array.isArray(s.violationLogs) && s.violationLogs.length > 0 ? ` (${s.violationLogs.length})` : ''}</button>
-              <button type="button" onclick="deleteSession('${s.id}')" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+            ${cellsHtml}
+            <td class="px-4 py-3 text-center align-top bg-[#eef4e6]/30 whitespace-nowrap space-y-1">
+              <div class="text-[10px] text-gray-500 uppercase font-bold">Terbaik</div>
+              <div class="text-base font-extrabold ${g.anyPassed ? 'text-[#4e6f24]' : 'text-red-700'}">${bestScoreTxt}</div>
+              ${trendHtml}
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                !g.bestSession ? 'bg-blue-100 text-blue-800' : (g.anyPassed ? 'bg-[#5c822c] text-white' : 'bg-red-100 text-red-700')
+              }">
+                ${!g.bestSession ? 'Sedang Ujian' : (g.anyPassed ? '✓ PERNAH LULUS' : '✗ BELUM LULUS')}
+              </span>
             </td>
           </tr>
         `;
@@ -7818,9 +8183,11 @@ ${JSON.stringify(payload)}`;
     }
 
     function openSessionLogsModal(sessionId) {
-      const s = sessionsList.find(x => x.id === sessionId);
+      const { annotatedList } = computeAnnotatedSessions(sessionsList);
+      const s = annotatedList.find(x => x.id === sessionId);
       if (!s) return;
-      document.getElementById("log-modal-title").textContent = `Log Pengawasan · ${s.studentName}`;
+      const attLabel = s._attempt ? `Pengerjaan ${getAttemptOrdinalLabel(s._attempt.attemptNumber)}` : "";
+      document.getElementById("log-modal-title").textContent = `Log Pengawasan · ${s.studentName} (${attLabel})`;
       document.getElementById("log-modal-subtitle").textContent = `${s.studentId} · ${s.token} · Kamera: ${s.cameraStatus || 'Nonaktif'}`;
 
       const body = document.getElementById("log-modal-body");
@@ -7874,16 +8241,39 @@ ${JSON.stringify(payload)}`;
 
     function exportMonitorExcel() {
       if (!window.XLSX) return;
-      if (sessionsList.length === 0) {
+      const filterExam = document.getElementById("monitor-filter-exam")?.value || "ALL";
+      const searchQ = normalizeMonitorKey(document.getElementById("monitor-search-student")?.value || "");
+      const { annotatedList, groupSummaries } = computeAnnotatedSessions(sessionsList);
+
+      const exportList = annotatedList.filter(s => {
+        if (filterExam !== "ALL" && s.examId !== filterExam) return false;
+        if (searchQ && !normalizeMonitorKey(`${s.studentName} ${s.studentId} ${s.token} ${s.examTitle}`).includes(searchQ)) return false;
+        return true;
+      });
+      const exportGroups = groupSummaries.filter(g => {
+        if (filterExam !== "ALL" && g.examId !== filterExam) return false;
+        if (searchQ && !normalizeMonitorKey(`${g.studentName} ${g.studentId} ${g.token} ${g.examTitle}`).includes(searchQ)) return false;
+        return true;
+      });
+
+      if (exportList.length === 0) {
         showToast("Belum ada data untuk diexport.", "warning");
         return;
       }
-      const rows = sessionsList.map((s, idx) => ({
+
+      // Sheet 1: Detail Setiap Sesi Pengerjaan (dengan kolom Pengerjaan Ke-1, Ke-2, Ke-3, dst.)
+      const detailRows = exportList.map((s, idx) => ({
         No: idx + 1,
         Nama_Peserta: s.studentName,
         ID_Kelas: s.studentId,
         Token: s.token,
         Paket_Ujian: s.examTitle,
+        Pengerjaan_Ke: `Ke-${s._attempt.attemptNumber}`,
+        Urutan_Pengerjaan: getAttemptOrdinalLabel(s._attempt.attemptNumber),
+        Total_Percobaan: s._attempt.totalAttempts,
+        Selisih_dr_Sebelumnya: s._attempt.scoreDelta !== null
+          ? (s._attempt.scoreDelta > 0 ? `+${s._attempt.scoreDelta}%` : `${s._attempt.scoreDelta}%`)
+          : "-",
         Mode_Sesi: s.isMultiSession ? "2 Sesi (学科 & 実技)" : "1 Sesi",
         Status: s.status,
         Keterangan_Submit: s.submitType,
@@ -7901,10 +8291,50 @@ ${JSON.stringify(payload)}`;
         Status_Kamera: s.cameraStatus || "Nonaktif",
         Waktu_Mulai: s.startTime ? new Date(s.startTime).toLocaleString("id-ID") : "-"
       }));
-      const ws = window.XLSX.utils.json_to_sheet(rows);
+
+      // Sheet 2: Mapping Penilaian Horizontal per Peserta (Ke-1 | Ke-2 | Ke-3 | ... | Terbaik & Tren)
+      const maxAtt = Math.max(3, ...exportGroups.map(g => g.totalAttempts || 0));
+      const mappingRows = exportGroups.map((g, idx) => {
+        const row = {
+          No: idx + 1,
+          Nama_Peserta: g.studentName,
+          ID_Kelas: g.studentId,
+          Token: g.token,
+          Paket_Ujian: g.examTitle,
+          Total_Pengerjaan: g.totalAttempts
+        };
+        for (let i = 0; i < maxAtt; i++) {
+          const n = i + 1;
+          const s = g.attempts[i];
+          if (!s) {
+            row[`Pengerjaan_${n}_Skor`] = "-";
+            row[`Pengerjaan_${n}_Detail`] = "-";
+          } else if (s.status === "Mengerjakan") {
+            row[`Pengerjaan_${n}_Skor`] = "Mengerjakan";
+            row[`Pengerjaan_${n}_Detail`] = s.currentSessionName || "Sedang Ujian";
+          } else {
+            row[`Pengerjaan_${n}_Skor`] = `${s.score}%`;
+            row[`Pengerjaan_${n}_Detail`] = s.isMultiSession
+              ? `学科 ${s.gakkaScore ?? '-'}% | 実技 ${s.jitsugiScore ?? '-'}% (${s.overallPassed ? 'LULUS' : 'BELUM'})`
+              : `${s.correctCount || 0}/${s.totalQuestions || 0} (${s.overallPassed ? 'LULUS' : 'BELUM'})`;
+          }
+        }
+        row.Skor_Terbaik = g.bestSession ? `${g.bestSession.score}%` : "-";
+        row.Skor_Terakhir = g.lastFinished ? `${g.lastFinished.score}%` : "-";
+        row.Perkembangan_Ke1_ke_Terakhir = g.overallDelta !== null
+          ? (g.overallDelta > 0 ? `+${g.overallDelta}%` : `${g.overallDelta}%`)
+          : "-";
+        row.Status_Kelulusan_Terbaik = !g.bestSession ? "Sedang Ujian" : (g.anyPassed ? "LULUS" : "BELUM LULUS");
+        return row;
+      });
+
       const wb = window.XLSX.utils.book_new();
-      window.XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_CBT");
-      window.XLSX.writeFile(wb, `Rekap_Nilai_CBT_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const wsMap = window.XLSX.utils.json_to_sheet(mappingRows);
+      const wsDetail = window.XLSX.utils.json_to_sheet(detailRows);
+      window.XLSX.utils.book_append_sheet(wb, wsMap, "Mapping_Penilaian");
+      window.XLSX.utils.book_append_sheet(wb, wsDetail, "Detail_Riwayat_Sesi");
+      window.XLSX.writeFile(wb, `Mapping_Rekap_Nilai_CBT_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Excel berisi 2 sheet (Mapping_Penilaian & Detail_Riwayat_Sesi) berhasil diunduh!", "success");
     }
 
     // ==================== SYSTEM SETTINGS FORM ====================
@@ -8018,6 +8448,7 @@ ${JSON.stringify(payload)}`;
       removeImportItem,
       clearImportPreview,
       saveImportedQuestions,
+      setMonitorViewMode,
       renderMonitorTable,
       openSessionLogsModal,
       closeSessionLogsModal,
