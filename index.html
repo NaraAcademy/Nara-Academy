@@ -93,6 +93,67 @@
       -moz-user-select: none;
       -ms-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Proteksi gambar dari drag/save konteks */
+    .exam-img-protected {
+      -webkit-user-drag: none;
+      user-drag: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Watermark identitas peserta (samar agar tidak mengganggu keterbacaan soal) */
+    .cbt-watermark-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5rem 1.5rem;
+      align-content: space-around;
+      justify-items: center;
+      padding: 1.5rem;
+      opacity: 0.065;
+      user-select: none;
+    }
+    .cbt-watermark-item {
+      transform: rotate(-24deg);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1f2937;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+
+    /* Lightbox Zoom Stage */
+    #lightbox-stage {
+      touch-action: none;
+      cursor: grab;
+    }
+    #lightbox-stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Blokir Print / Save as PDF saat ujian aktif */
+    @media print {
+      body.exam-active #view-exam-room,
+      body.exam-active #modal-image-lightbox {
+        display: none !important;
+      }
+      body.exam-active::before {
+        content: "AKSES CETAK / SCREENSHOT DIBLOKIR OLEH SISTEM ANTI-CHEAT NARA ACADEMY";
+        display: block;
+        padding: 48px 24px;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        color: #b91c1c;
+        border: 3px solid #dc2626;
+        margin: 40px;
+      }
     }
   </style>
 </head>
@@ -135,6 +196,55 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRIVACY CURTAIN (ANTI-SCREENSHOT / BLUR SHIELD) ==================== -->
+  <div id="exam-privacy-curtain" class="fixed inset-0 z-[94] hidden items-center justify-center bg-gray-950/95 backdrop-blur-xl p-6 text-center select-none">
+    <div class="max-w-md space-y-3 text-white">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-red-600/20 border-2 border-red-500 flex items-center justify-center">
+        <i data-lucide="shield-off" class="w-8 h-8 text-red-400"></i>
+      </div>
+      <h3 class="text-xl font-extrabold tracking-wide text-red-400 uppercase">Layar Ujian Dilindungi</h3>
+      <p id="exam-privacy-msg" class="text-sm text-gray-200 leading-relaxed">
+        Tangkapan layar (Screenshot) dan perpindahan aplikasi diblokir selama ujian berlangsung. Kembali ke jendela ujian untuk melanjutkan.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMAGE LIGHTBOX ZOOM (PINCH / WHEEL / DRAG) ==================== -->
+  <div id="modal-image-lightbox" class="fixed inset-0 z-[98] hidden flex-col bg-black/92 backdrop-blur-sm select-none">
+    <!-- Top Controls -->
+    <div class="px-3 sm:px-5 py-2.5 bg-gray-950/90 border-b border-white/15 flex flex-wrap items-center justify-between gap-2 text-white shrink-0">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold min-w-0">
+        <i data-lucide="zoom-in" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="lightbox-title" class="truncate">Perbesar Gambar Soal</span>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/15">
+          <button type="button" onclick="zoomLightboxBy(-0.25)" class="px-2.5 py-1.5 text-xs sm:text-sm font-bold hover:bg-white/20 rounded transition" title="Perkecil (Zoom Out)">−</button>
+          <button type="button" id="lightbox-zoom-label" onclick="resetLightboxZoom()" class="px-2.5 py-1.5 text-xs font-mono font-bold hover:bg-white/20 rounded transition min-w-[54px] text-center" title="Reset ke 100%">100%</button>
+          <button type="button" onclick="zoomLightboxBy(0.25)" class="px-2.5 py-1.5 text-xs sm:text-sm font-bold hover:bg-white/20 rounded transition" title="Perbesar (Zoom In)">+</button>
+        </div>
+        <button type="button" onclick="resetLightboxZoom()" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold border border-white/15 transition">
+          Reset
+        </button>
+        <button type="button" onclick="closeImageLightbox()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow transition">
+          <i data-lucide="x" class="w-4 h-4"></i> Tutup
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Zoom & Pan Stage -->
+    <div id="lightbox-stage" class="flex-1 relative overflow-hidden flex items-center justify-center p-3 sm:p-6">
+      <div id="lightbox-content" class="transition-transform duration-75 ease-out origin-center flex items-center justify-center max-w-full max-h-full"></div>
+      <!-- Optional subtle watermark inside lightbox during exam -->
+      <div id="lightbox-watermark" class="hidden cbt-watermark-overlay" style="opacity:0.08;"></div>
+    </div>
+
+    <!-- Bottom Hint -->
+    <div class="px-4 py-2 bg-gray-950/90 border-t border-white/10 text-center text-[11px] text-gray-300 shrink-0">
+      Cubit 2 jari (Pinch) / Scroll / Klik 2x untuk Zoom (50%–450%) &bull; Geser gambar saat diperbesar
     </div>
   </div>
 
@@ -460,10 +570,11 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2.5">
-          <!-- Font Size Controls -->
+          <!-- Font Size Controls (Zoom Out / Reset / Zoom In) -->
           <div class="hidden sm:flex items-center bg-black/20 rounded-lg p-0.5 border border-white/15">
-            <button type="button" onclick="adjustCbtFontSize(-0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white/20 rounded transition" title="Perkecil Teks">A-</button>
-            <button type="button" onclick="adjustCbtFontSize(0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white/20 rounded transition" title="Perbesar Teks">A+</button>
+            <button type="button" onclick="adjustCbtFontSize(-0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white/20 rounded transition" title="Perkecil Teks (Zoom Out)">A-</button>
+            <button type="button" id="cbt-font-pct-desktop" onclick="resetCbtFontSize()" class="px-1.5 py-1 text-[11px] font-mono font-semibold hover:bg-white/20 rounded transition" title="Reset Ukuran Teks 100%">100%</button>
+            <button type="button" onclick="adjustCbtFontSize(0.1)" class="px-2 py-1 text-xs font-bold hover:bg-white/20 rounded transition" title="Perbesar Teks (Zoom In)">A+</button>
           </div>
 
           <!-- Anti-Cheat Status Pill -->
@@ -495,7 +606,7 @@
     <div id="cbt-sidebar-backdrop" onclick="closeCbtSidebar()" class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
 
     <!-- Main CBT Body Full-Width -->
-    <main class="flex-1 w-full px-3 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row gap-4 sm:gap-5 relative">
+    <main class="flex-1 w-full px-3 sm:px-6 py-4 sm:py-5 pb-24 lg:pb-6 flex flex-col lg:flex-row gap-4 sm:gap-5 relative">
       <!-- Left Panel: Drawer (HP/Tablet) & Collapsible Sidebar (Desktop) -->
       <aside id="cbt-sidebar-aside" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-[#f4f6f4] p-3.5 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out overflow-y-auto flex flex-col gap-3 lg:static lg:z-auto lg:w-64 lg:max-w-none lg:bg-transparent lg:p-0 lg:shadow-none lg:transform-none lg:translate-x-0 lg:overflow-visible shrink-0">
         <!-- Header Khusus Drawer HP/Tablet -->
@@ -542,9 +653,10 @@
           </div>
           <!-- Pengatur Ukuran Teks di HP -->
           <div class="flex sm:hidden items-center justify-between bg-gray-50 border rounded-lg px-2.5 py-1.5">
-            <span class="text-gray-600 font-semibold">Ukuran Huruf</span>
+            <span class="text-gray-600 font-semibold">Ukuran Teks</span>
             <div class="flex items-center gap-1">
               <button type="button" onclick="adjustCbtFontSize(-0.1)" class="px-2.5 py-1 bg-white border rounded font-bold text-gray-700">A-</button>
+              <button type="button" id="cbt-font-pct-mobile" onclick="resetCbtFontSize()" class="px-2 py-1 bg-white border rounded font-mono text-[11px] font-bold text-[#4e6f24]">100%</button>
               <button type="button" onclick="adjustCbtFontSize(0.1)" class="px-2.5 py-1 bg-white border rounded font-bold text-gray-700">A+</button>
             </div>
           </div>
@@ -559,7 +671,8 @@
       </aside>
 
       <!-- Right Panel: Area Soal Utama -->
-      <section id="cbt-question-container" class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 flex flex-col justify-between min-w-0">
+      <section id="cbt-question-container" class="relative overflow-hidden flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 flex flex-col justify-between min-w-0">
+        <div id="cbt-watermark-layer" class="hidden cbt-watermark-overlay"></div>
         <div class="space-y-5">
           <!-- Banner Instruksi Biru Muda -->
           <div id="cbt-instruction-box" class="bg-[#d9edf7] border border-[#bce8f1] rounded-lg px-4 py-3 text-gray-900 text-sm sm:text-base font-medium jp-text"></div>
@@ -1357,8 +1470,24 @@
               <label class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-800 cursor-pointer">
                 <input type="checkbox" id="set-ac-splitscreen" class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
                 <span>
-                  <span class="block font-medium">Deteksi Split-Screen / Resize Jendela Mendadak</span>
-                  <span class="text-xs text-gray-500">Mendeteksi siswa yang membagi layar HP/laptop untuk membuka kamus atau aplikasi lain di samping ujian.</span>
+                  <span class="block font-medium">Deteksi Split-Screen / Resize Jendela (Toleransi Zoom In/Out)</span>
+                  <span class="text-xs text-gray-500">Mendeteksi pembagian layar untuk membuka aplikasi lain, namun tetap memberi toleransi saat siswa melakukan Zoom In / Zoom Out.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-800 cursor-pointer">
+                <input type="checkbox" id="set-ac-screenshot" class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
+                <span>
+                  <span class="block font-medium">Auto-Detect Pelanggaran Screenshot &amp; Print / PDF</span>
+                  <span class="text-xs text-gray-500">Mendeteksi tombol PrintScreen, Win+Shift+S (Snipping Tool), Cmd+Shift+3/4/5 (Mac), Ctrl+Shift+S, serta Print/Save PDF, dan otomatis mengaburkan layar.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-800 cursor-pointer">
+                <input type="checkbox" id="set-ac-watermark" class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
+                <span>
+                  <span class="block font-medium">Watermark Identitas Peserta &amp; Privacy Shield</span>
+                  <span class="text-xs text-gray-500">Menampilkan watermark samar (Nama, ID &amp; Token) di area soal dan menyembunyikan layar otomatis saat jendela kehilangan fokus.</span>
                 </span>
               </label>
             </div>
@@ -1734,6 +1863,8 @@
       blockCopyPaste: true,
       detectFullscreenExit: true,
       detectSplitScreen: false,
+      detectScreenshot: true,
+      screenshotWatermark: true,
       autoWebcamEnabled: false,
       webcamRequiredToStart: false,
       aiProctoringEnabled: false,
@@ -1989,11 +2120,236 @@
 
     document.addEventListener("fullscreenchange", updateFullscreenButtonsUI);
 
+    function updateCbtFontLabels() {
+      const pct = `${Math.round(cbtFontScale * 100)}%`;
+      const d = document.getElementById("cbt-font-pct-desktop");
+      const m = document.getElementById("cbt-font-pct-mobile");
+      if (d) d.textContent = pct;
+      if (m) m.textContent = pct;
+    }
+
     function adjustCbtFontSize(delta) {
-      cbtFontScale = Math.min(1.4, Math.max(0.85, Number((cbtFontScale + delta).toFixed(2))));
+      cbtFontScale = Math.min(1.8, Math.max(0.7, Number((cbtFontScale + delta).toFixed(2))));
       document.documentElement.style.setProperty("--cbt-font-scale", String(cbtFontScale));
+      updateCbtFontLabels();
       showToast(`Ukuran teks: ${Math.round(cbtFontScale * 100)}%`, "info");
     }
+
+    function resetCbtFontSize() {
+      cbtFontScale = 1;
+      document.documentElement.style.setProperty("--cbt-font-scale", "1");
+      updateCbtFontLabels();
+      showToast("Ukuran teks dikembalikan ke 100%.", "info");
+    }
+
+    // ==================== INTERACTIVE IMAGE LIGHTBOX (CLICK TO ZOOM, PINCH, DRAG) ====================
+    let lightboxScale = 1;
+    let lightboxTx = 0;
+    let lightboxTy = 0;
+    let lightboxIsDragging = false;
+    let lightboxDragStartX = 0;
+    let lightboxDragStartY = 0;
+    let lightboxPinchStartDist = 0;
+    let lightboxPinchStartScale = 1;
+    let lightboxLastTapTime = 0;
+    let lightboxGesturesBound = false;
+
+    function applyLightboxTransform() {
+      const content = document.getElementById("lightbox-content");
+      const label = document.getElementById("lightbox-zoom-label");
+      if (content) {
+        content.style.transform = `translate3d(${lightboxTx}px, ${lightboxTy}px, 0) scale(${lightboxScale})`;
+      }
+      if (label) {
+        label.textContent = `${Math.round(lightboxScale * 100)}%`;
+      }
+    }
+
+    function setLightboxZoom(newScale) {
+      const clamped = Math.min(4.5, Math.max(0.5, Number(newScale.toFixed(2))));
+      lightboxScale = clamped;
+      if (clamped <= 1) {
+        lightboxTx = 0;
+        lightboxTy = 0;
+      }
+      applyLightboxTransform();
+    }
+
+    function zoomLightboxBy(delta) {
+      setLightboxZoom(lightboxScale + delta);
+    }
+
+    function resetLightboxZoom() {
+      lightboxScale = 1;
+      lightboxTx = 0;
+      lightboxTy = 0;
+      applyLightboxTransform();
+    }
+
+    function bindLightboxGesturesOnce() {
+      if (lightboxGesturesBound) return;
+      const stage = document.getElementById("lightbox-stage");
+      if (!stage) return;
+      lightboxGesturesBound = true;
+
+      // Mouse wheel zoom (desktop)
+      stage.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? 0.2 : -0.2;
+        setLightboxZoom(lightboxScale + step);
+      }, { passive: false });
+
+      // Mouse drag to pan
+      stage.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        lightboxIsDragging = true;
+        stage.classList.add("is-dragging");
+        lightboxDragStartX = e.clientX - lightboxTx;
+        lightboxDragStartY = e.clientY - lightboxTy;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!lightboxIsDragging) return;
+        lightboxTx = e.clientX - lightboxDragStartX;
+        lightboxTy = e.clientY - lightboxDragStartY;
+        applyLightboxTransform();
+      });
+      window.addEventListener("mouseup", () => {
+        if (!lightboxIsDragging) return;
+        lightboxIsDragging = false;
+        stage.classList.remove("is-dragging");
+      });
+
+      // Double-click to quick-zoom 225% / reset 100%
+      stage.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        if (lightboxScale > 1.2) resetLightboxZoom();
+        else setLightboxZoom(2.25);
+      });
+
+      // Touch pinch-to-zoom & 1-finger pan + double-tap (HP / Tablet)
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          lightboxIsDragging = false;
+          lightboxPinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          lightboxPinchStartScale = lightboxScale;
+        } else if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lightboxLastTapTime < 280) {
+            e.preventDefault();
+            if (lightboxScale > 1.2) resetLightboxZoom();
+            else setLightboxZoom(2.25);
+            lightboxLastTapTime = 0;
+            return;
+          }
+          lightboxLastTapTime = now;
+          lightboxIsDragging = true;
+          lightboxDragStartX = e.touches[0].clientX - lightboxTx;
+          lightboxDragStartY = e.touches[0].clientY - lightboxTy;
+        }
+      }, { passive: false });
+
+      stage.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && lightboxPinchStartDist > 0) {
+          e.preventDefault();
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          setLightboxZoom(lightboxPinchStartScale * (dist / lightboxPinchStartDist));
+        } else if (e.touches.length === 1 && lightboxIsDragging && lightboxScale > 1.02) {
+          e.preventDefault();
+          lightboxTx = e.touches[0].clientX - lightboxDragStartX;
+          lightboxTy = e.touches[0].clientY - lightboxDragStartY;
+          applyLightboxTransform();
+        }
+      }, { passive: false });
+
+      stage.addEventListener("touchend", (e) => {
+        if (e.touches.length < 2) lightboxPinchStartDist = 0;
+        if (e.touches.length === 0) lightboxIsDragging = false;
+      });
+    }
+
+    function openImageLightbox(src, title = "Perbesar Gambar Soal", svgHtml = "") {
+      const modal = document.getElementById("modal-image-lightbox");
+      const content = document.getElementById("lightbox-content");
+      const titleEl = document.getElementById("lightbox-title");
+      const wmEl = document.getElementById("lightbox-watermark");
+      if (!modal || !content) return;
+
+      bindLightboxGesturesOnce();
+      content.innerHTML = "";
+      if (titleEl) titleEl.textContent = title;
+
+      if (svgHtml) {
+        const wrap = document.createElement("div");
+        wrap.className = "bg-white rounded-xl p-4 shadow-2xl max-w-[92vw] max-h-[78vh] flex items-center justify-center";
+        wrap.innerHTML = svgHtml;
+        const svg = wrap.querySelector("svg");
+        if (svg) {
+          svg.style.width = "min(82vw, 680px)";
+          svg.style.height = "auto";
+          svg.style.maxHeight = "74vh";
+        }
+        content.appendChild(wrap);
+      } else if (src) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = title;
+        img.draggable = false;
+        img.className = "exam-img-protected max-w-[94vw] max-h-[78vh] w-auto h-auto rounded-xl bg-white p-1.5 shadow-2xl object-contain";
+        content.appendChild(img);
+      } else {
+        return;
+      }
+
+      // Sinkronkan watermark saat ujian aktif
+      if (wmEl) {
+        if (isExamRunning && appSettings.screenshotWatermark !== false && pendingStudent) {
+          const wmText = `${pendingStudent.name} · ${pendingStudent.studentId} · ${pendingExam?.token || ''}`;
+          wmEl.innerHTML = Array.from({ length: 12 }, () => `<span class="cbt-watermark-item" style="color:#ffffff;">${escapeHtml(wmText)}</span>`).join("");
+          wmEl.classList.remove("hidden");
+        } else {
+          wmEl.classList.add("hidden");
+        }
+      }
+
+      resetLightboxZoom();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openImageLightboxFromElement(el, title = "Perbesar Gambar Soal") {
+      if (!el) return;
+      if (el.tagName && el.tagName.toLowerCase() === "img") {
+        openImageLightbox(el.getAttribute("src") || el.src, title, "");
+      } else {
+        const img = el.querySelector("img");
+        if (img) {
+          openImageLightbox(img.getAttribute("src") || img.src, title, "");
+        } else {
+          const svg = el.querySelector("svg");
+          if (svg) openImageLightbox("", title, svg.outerHTML);
+        }
+      }
+    }
+
+    function closeImageLightbox() {
+      const modal = document.getElementById("modal-image-lightbox");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      resetLightboxZoom();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("modal-image-lightbox");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (e.key === "Escape") closeImageLightbox();
+      else if (e.key === "+" || e.key === "=") zoomLightboxBy(0.25);
+      else if (e.key === "-") zoomLightboxBy(-0.25);
+      else if (e.key === "0") resetLightboxZoom();
+    });
 
     // ==================== UI UTILITIES (TOAST & MODAL) ====================
     function showToast(message, type = "success") {
@@ -2643,6 +2999,8 @@
         document.getElementById("set-ac-block-copy").checked = !!appSettings.blockCopyPaste;
         document.getElementById("set-ac-fullscreen").checked = !!appSettings.detectFullscreenExit;
         document.getElementById("set-ac-splitscreen").checked = !!appSettings.detectSplitScreen;
+        document.getElementById("set-ac-screenshot").checked = appSettings.detectScreenshot !== false;
+        document.getElementById("set-ac-watermark").checked = appSettings.screenshotWatermark !== false;
 
         document.getElementById("set-webcam-enabled").checked = !!appSettings.autoWebcamEnabled;
         document.getElementById("set-webcam-required").checked = !!appSettings.webcamRequiredToStart;
@@ -2937,6 +3295,9 @@
       if (appSettings.blockCopyPaste) {
         rules.push("Klik kanan, copy-paste, dan inspect halaman dinonaktifkan selama ujian berlangsung.");
       }
+      if (appSettings.detectScreenshot !== false) {
+        rules.push("Dilarang mengambil <strong>Screenshot / Snipping Tool / PrintScreen</strong> atau mencetak layar ujian — sistem mendeteksi dan mencatatnya sebagai pelanggaran.");
+      }
       if (appSettings.autoWebcamEnabled) {
         const aiText = appSettings.aiProctoringEnabled
           ? " lengkap dengan <strong>AI Deteksi Wajah & Arah Mata (Retina)</strong>"
@@ -3162,10 +3523,19 @@
       startCountdownTimer();
       attachAntiCheatListeners();
 
+      document.body.classList.add("exam-active");
+      updateCbtFontLabels();
+      renderExamWatermark();
       examBaselineViewport = null;
       setTimeout(() => {
         if (isExamRunning) {
-          examBaselineViewport = { w: window.innerWidth, h: window.innerHeight };
+          examBaselineViewport = {
+            w: window.innerWidth,
+            h: window.innerHeight,
+            outerW: window.outerWidth || window.innerWidth,
+            outerH: window.outerHeight || window.innerHeight,
+            dpr: window.devicePixelRatio || 1
+          };
         }
       }, 1200);
 
@@ -3271,25 +3641,41 @@
       // Instruction Banner
       document.getElementById("cbt-instruction-box").innerHTML = parseFurigana(q.instruction || "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.");
 
-      // Media Area
+      // Media Area (Bisa diklik / ketuk untuk diperbesar di Lightbox Zoom)
       const mediaArea = document.getElementById("cbt-media-area");
       mediaArea.innerHTML = "";
       if (hasMedia) {
         mediaArea.classList.remove("hidden");
+        const qTitleForZoom = `Gambar Soal ${currentQIndex + 1}`;
         if (q.imageSvg) {
           const svgWrap = document.createElement("div");
-          svgWrap.className = "w-full flex justify-center";
-          svgWrap.innerHTML = q.imageSvg;
+          svgWrap.className = "group relative w-full flex flex-col items-center cursor-zoom-in";
+          svgWrap.title = "Klik / ketuk gambar untuk memperbesar";
+          svgWrap.innerHTML = `<div class="rounded-xl border-2 border-transparent group-hover:border-[#5c822c]/60 transition p-1">${q.imageSvg}</div>
+            <span class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eef4e6] text-[#4e6f24] border border-[#cde0b5] text-[11px] font-semibold">
+              <i data-lucide="zoom-in" class="w-3 h-3"></i> Ketuk gambar untuk memperbesar
+            </span>`;
+          svgWrap.onclick = () => openImageLightbox("", qTitleForZoom, q.imageSvg);
           mediaArea.appendChild(svgWrap);
         } else if (q.imageUrl) {
+          const imgWrap = document.createElement("div");
+          imgWrap.className = "group relative flex flex-col items-center cursor-zoom-in max-w-full";
+          imgWrap.title = "Klik / ketuk gambar untuk memperbesar";
           const img = document.createElement("img");
           img.src = q.imageUrl;
           img.alt = "Ilustrasi Soal";
-          img.className = "max-h-60 rounded-lg border border-gray-300 shadow-sm object-contain bg-white p-1";
+          img.draggable = false;
+          img.className = "exam-img-protected max-h-72 sm:max-h-80 max-w-full rounded-lg border-2 border-gray-300 group-hover:border-[#5c822c] shadow-sm object-contain bg-white p-1 transition";
           img.onerror = () => {
             img.src = "https://placehold.co/320x180/eef4e6/4e6f24?text=Gambar+Soal";
           };
-          mediaArea.appendChild(img);
+          const hint = document.createElement("span");
+          hint.className = "mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eef4e6] text-[#4e6f24] border border-[#cde0b5] text-[11px] font-semibold";
+          hint.innerHTML = `<i data-lucide="zoom-in" class="w-3 h-3"></i> Ketuk gambar untuk memperbesar`;
+          imgWrap.appendChild(img);
+          imgWrap.appendChild(hint);
+          imgWrap.onclick = () => openImageLightbox(q.imageUrl, qTitleForZoom, "");
+          mediaArea.appendChild(imgWrap);
         }
         if (q.audioUrl) {
           const audio = document.createElement("audio");
@@ -3480,23 +3866,171 @@
       });
     }
 
-    // ==================== ANTI-CHEAT ENGINE ====================
-    function handleVisibilityChange() {
-      if (document.hidden) triggerViolation("Anda terdeteksi berpindah tab browser atau meminimalkan jendela.");
+    // ==================== ANTI-CHEAT ENGINE (TAB, ZOOM TOLERANCE & ANTI-SCREENSHOT) ====================
+    let lastScreenshotKeyComboTime = 0;
+    let privacyCurtainTimer = null;
+
+    function renderExamWatermark() {
+      const wm = document.getElementById("cbt-watermark-layer");
+      if (!wm) return;
+      if (isExamRunning && appSettings.screenshotWatermark !== false && pendingStudent) {
+        const ts = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        const label = `${pendingStudent.name} · ${pendingStudent.studentId} · ${pendingExam?.token || ''} · ${ts}`;
+        wm.innerHTML = Array.from({ length: 15 }, () => `<span class="cbt-watermark-item">${escapeHtml(label)}</span>`).join("");
+        wm.classList.remove("hidden");
+      } else {
+        wm.classList.add("hidden");
+        wm.innerHTML = "";
+      }
     }
+
+    function showPrivacyCurtain(message = "", autoHideMs = 0) {
+      const curtain = document.getElementById("exam-privacy-curtain");
+      const msgEl = document.getElementById("exam-privacy-msg");
+      if (!curtain) return;
+      clearTimeout(privacyCurtainTimer);
+      if (msgEl && message) msgEl.textContent = message;
+      curtain.classList.remove("hidden");
+      curtain.classList.add("flex");
+      if (autoHideMs > 0) {
+        privacyCurtainTimer = setTimeout(() => {
+          if (document.hasFocus && document.hasFocus()) hidePrivacyCurtain();
+        }, autoHideMs);
+      }
+    }
+
+    function hidePrivacyCurtain() {
+      const curtain = document.getElementById("exam-privacy-curtain");
+      if (!curtain) return;
+      clearTimeout(privacyCurtainTimer);
+      curtain.classList.add("hidden");
+      curtain.classList.remove("flex");
+    }
+
+    function triggerScreenshotViolation(detailMsg) {
+      if (!isExamRunning || appSettings.detectScreenshot === false) return;
+      // Langsung tutup layar ujian dengan tirai proteksi agar hasil tangkapan layar terhalang
+      showPrivacyCurtain("PERINGATAN: Percobaan Screenshot / Tangkapan Layar terdeteksi dan dicatat sebagai pelanggaran!", 1600);
+      // Upaya terbaik menimpa clipboard (jika browser mengizinkan)
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText("Akses tangkapan layar diblokir oleh Nara Academy CBT.").catch(() => {});
+        }
+      } catch (_) {}
+      triggerViolation(detailMsg || "Anda terdeteksi mencoba mengambil tangkapan layar (Screenshot / Snipping Tool)!", "Screenshot");
+    }
+
+    function isScreenshotShortcutEvent(e) {
+      const key = String(e.key || "");
+      const code = String(e.code || "");
+      const lower = key.toLowerCase();
+      // PrintScreen (Windows / Linux / ChromeOS)
+      if (key === "PrintScreen" || code === "PrintScreen" || e.keyCode === 44) {
+        return "Anda terdeteksi menekan tombol PrintScreen (Screenshot)!";
+      }
+      // Windows Snipping Tool (Win + Shift + S)
+      if ((e.metaKey || key === "OS") && e.shiftKey && lower === "s") {
+        return "Anda terdeteksi menggunakan pintasan Snipping Tool (Win+Shift+S)!";
+      }
+      // macOS Screenshot & Screen Recording (Cmd + Shift + 3 / 4 / 5 / 6)
+      if (e.metaKey && e.shiftKey && ["3", "4", "5", "6", "#", "$", "%", "^"].includes(key)) {
+        return "Anda terdeteksi menggunakan pintasan Screenshot macOS (Cmd+Shift+3/4/5)!";
+      }
+      // Browser Web Capture / Screenshot (Ctrl + Shift + S)
+      if (e.ctrlKey && e.shiftKey && lower === "s") {
+        return "Anda terdeteksi menggunakan pintasan Screenshot browser (Ctrl+Shift+S)!";
+      }
+      return "";
+    }
+
+    function handleVisibilityChange() {
+      if (!isExamRunning) return;
+      if (document.hidden) {
+        if (appSettings.screenshotWatermark !== false) {
+          showPrivacyCurtain("Halaman ujian disembunyikan. Kembali ke tab ujian segera.", 0);
+        }
+        triggerViolation("Anda terdeteksi berpindah tab browser atau meminimalkan jendela.");
+      } else {
+        hidePrivacyCurtain();
+      }
+    }
+
     function handleWindowBlur() {
+      if (!isExamRunning) return;
+      if (appSettings.screenshotWatermark !== false) {
+        showPrivacyCurtain("Fokus jendela ujian hilang (Privacy Shield Aktif). Kembali ke halaman ujian.", 0);
+      }
+      // Jika sebelumnya baru saja menekan kombinasi Meta/Win+Shift (Snipping Tool Windows yang mencegat fokus sebelum tombol S),
+      // catat secara spesifik sebagai pelanggaran Screenshot / Snipping Tool
+      const sinceCombo = Date.now() - lastScreenshotKeyComboTime;
+      if (appSettings.detectScreenshot !== false && sinceCombo >= 0 && sinceCombo < 2500) {
+        lastScreenshotKeyComboTime = 0;
+        triggerScreenshotViolation("Anda terdeteksi membuka alat tangkapan layar (Snipping Tool / Screenshot)!");
+        return;
+      }
       triggerViolation("Anda terdeteksi meninggalkan halaman ujian atau membuka aplikasi lain.");
     }
+
+    function handleWindowFocus() {
+      hidePrivacyCurtain();
+    }
+
+    function handleBeforePrint(e) {
+      if (!isExamRunning) return;
+      if (appSettings.detectScreenshot !== false || appSettings.blockCopyPaste) {
+        if (e && e.preventDefault) e.preventDefault();
+        triggerScreenshotViolation("Anda terdeteksi mencoba mencetak halaman / Save as PDF saat ujian berlangsung!");
+      }
+    }
+
     function handleFullscreenChange() {
       if (appSettings.detectFullscreenExit && !document.fullscreenElement && isExamRunning) {
         triggerViolation("Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen).");
       }
     }
+
     function handleBlockContext(e) {
       if (appSettings.blockCopyPaste && isExamRunning) e.preventDefault();
     }
+
+    function handleAntiScreenshotKeyUp(e) {
+      if (!isExamRunning || appSettings.detectScreenshot === false) return;
+      const ssMsg = isScreenshotShortcutEvent(e);
+      if (ssMsg) {
+        e.preventDefault();
+        triggerScreenshotViolation(ssMsg);
+      }
+    }
+
     function handleBlockCopyKeys(e) {
       if (!isExamRunning) return;
+
+      // Izinkan pintasan Zoom In / Zoom Out / Reset browser (Ctrl/Cmd + +, -, 0) agar toleransi zoom tetap nyaman
+      if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_", "0"].includes(e.key)) {
+        return;
+      }
+
+      // Lacak penekanan Win/Cmd + Shift sebagai sinyal awal Snipping Tool / macOS Screenshot
+      if ((e.metaKey || e.key === "Meta" || e.key === "OS") && e.shiftKey) {
+        lastScreenshotKeyComboTime = Date.now();
+      }
+
+      // Auto-Detect Screenshot Shortcut
+      if (appSettings.detectScreenshot !== false) {
+        const ssMsg = isScreenshotShortcutEvent(e);
+        if (ssMsg) {
+          e.preventDefault();
+          triggerScreenshotViolation(ssMsg);
+          return;
+        }
+        // Ctrl/Cmd + P (Print / Save PDF)
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+          e.preventDefault();
+          triggerScreenshotViolation("Anda terdeteksi mencoba mencetak / menyimpan layar (Ctrl+P)!");
+          return;
+        }
+      }
+
       if (appSettings.blockCopyPaste) {
         if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a', 'u', 'p'].includes(e.key.toLowerCase())) {
           e.preventDefault();
@@ -3509,6 +4043,11 @@
           return;
         }
       }
+
+      // Jangan jalankan shortcut soal jika Lightbox gambar sedang terbuka
+      const lb = document.getElementById("modal-image-lightbox");
+      if (lb && !lb.classList.contains("hidden")) return;
+
       // Keyboard Shortcuts CBT saat tidak sedang ada modal peringatan
       if (isWaitingAck || isTransitioningSection) return;
       if (e.key === "ArrowRight") navigateQuestion(1);
@@ -3556,31 +4095,82 @@
       clearTimeout(resizeCheckTimeout);
       resizeCheckTimeout = setTimeout(() => {
         if (!isExamRunning || !examBaselineViewport) return;
+
+        // 1. Toleransi penuh untuk Pinch-Zoom di HP/Tablet (visualViewport.scale berubah)
+        const vvScale = (window.visualViewport && Number(window.visualViewport.scale)) || 1;
+        if (Math.abs(vvScale - 1) > 0.03) return;
+
+        // 2. Toleransi penuh untuk rotasi layar HP (portrait <-> landscape)
+        const wasPortrait = examBaselineViewport.h >= examBaselineViewport.w;
+        const isPortrait = window.innerHeight >= window.innerWidth;
+        if (wasPortrait !== isPortrait && Math.min(window.innerWidth, window.innerHeight) < 600) {
+          examBaselineViewport = {
+            w: window.innerWidth,
+            h: window.innerHeight,
+            outerW: window.outerWidth || window.innerWidth,
+            outerH: window.outerHeight || window.innerHeight,
+            dpr: window.devicePixelRatio || 1
+          };
+          return;
+        }
+
+        // 3. Toleransi penuh untuk Browser Zoom In & Zoom Out di Desktop (Ctrl+/Ctrl-):
+        //    Saat browser di-zoom, innerWidth mengecil sebanding dengan kenaikan devicePixelRatio,
+        //    sedangkan ukuran fisik (innerWidth * dpr atau outerWidth) tetap stabil!
+        const curDpr = window.devicePixelRatio || 1;
+        const baseDpr = examBaselineViewport.dpr || 1;
+        const dprRatio = curDpr / Math.max(0.1, baseDpr);
+        const isBrowserZoomed = Math.abs(dprRatio - 1) > 0.04;
+
+        const physWRatio = (window.innerWidth * curDpr) / Math.max(1, examBaselineViewport.w * baseDpr);
+        const physHRatio = (window.innerHeight * curDpr) / Math.max(1, examBaselineViewport.h * baseDpr);
+        const outerWRatio = (window.outerWidth || window.innerWidth) / Math.max(1, examBaselineViewport.outerW || examBaselineViewport.w);
+
+        if (isBrowserZoomed) {
+          // Hanya anggap Split-Screen jika jendela fisik benar-benar diperkecil drastis
+          if (outerWRatio < 0.72 && physWRatio < 0.72) {
+            triggerViolation("Anda terdeteksi memperkecil jendela / menggunakan mode Split-Screen.", "Split-Screen");
+          }
+          return;
+        }
+
+        // 4. Tanpa perubahan zoom: cek apakah jendela benar-benar diperkecil menjadi Split-Screen
         const wRatio = window.innerWidth / Math.max(1, examBaselineViewport.w);
         const hRatio = window.innerHeight / Math.max(1, examBaselineViewport.h);
-        if (wRatio < 0.74 || hRatio < 0.68) {
+        if (wRatio < 0.72 || hRatio < 0.65) {
           triggerViolation("Anda terdeteksi memperkecil jendela / menggunakan mode Split-Screen.", "Split-Screen");
         }
-      }, 450);
+      }, 480);
     }
 
     function attachAntiCheatListeners() {
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("blur", handleWindowBlur);
+      window.addEventListener("focus", handleWindowFocus);
+      window.addEventListener("beforeprint", handleBeforePrint);
       document.addEventListener("fullscreenchange", handleFullscreenChange);
       document.addEventListener("contextmenu", handleBlockContext);
       document.addEventListener("keydown", handleBlockCopyKeys);
+      document.addEventListener("keyup", handleAntiScreenshotKeyUp);
       window.addEventListener("resize", handleWindowResize);
     }
 
     function stopExamTimersAndListeners() {
       clearInterval(examTimerInterval);
       clearTimeout(resizeCheckTimeout);
+      document.body.classList.remove("exam-active");
+      hidePrivacyCurtain();
+      closeImageLightbox();
+      const wm = document.getElementById("cbt-watermark-layer");
+      if (wm) wm.classList.add("hidden");
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+      window.removeEventListener("beforeprint", handleBeforePrint);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
       document.removeEventListener("contextmenu", handleBlockContext);
       document.removeEventListener("keydown", handleBlockCopyKeys);
+      document.removeEventListener("keyup", handleAntiScreenshotKeyUp);
       window.removeEventListener("resize", handleWindowResize);
     }
 
@@ -4160,7 +4750,7 @@
                 ${isCorrect ? 'Benar' : (userAns === undefined ? 'Tidak Dijawab' : 'Salah')}
               </span>
             </div>
-            ${q.imageSvg ? `<div class="flex justify-center py-1">${q.imageSvg}</div>` : (q.imageUrl ? `<div class="flex justify-center py-1"><img src="${q.imageUrl}" alt="Ilustrasi" class="max-h-48 rounded-lg border bg-white p-1 object-contain" /></div>` : '')}
+            ${q.imageSvg ? `<div class="flex justify-center py-1 cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Gambar Soal ${localIdx + 1}')" title="Klik untuk memperbesar">${q.imageSvg}</div>` : (q.imageUrl ? `<div class="flex flex-col items-center py-1 cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Gambar Soal ${localIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi" class="max-h-56 rounded-lg border hover:border-[#5c822c] bg-white p-1 object-contain transition" /><span class="text-[10px] text-[#4e6f24] font-semibold mt-1">Ketuk gambar untuk memperbesar</span></div>` : '')}
             <div class="jp-text font-semibold text-gray-900 text-sm sm:text-base">${parseFurigana(q.question)}</div>
             <div class="space-y-1.5 text-xs sm:text-sm">
               ${q.options.map((opt, oi) => {
@@ -4768,13 +5358,17 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const maxW = 540;
+          const maxW = 1280;
           const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
           const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          const compressed = canvas.toDataURL("image/jpeg", 0.90);
           document.getElementById("edit-q-img-url").value = compressed;
           showToast("Gambar berhasil diproses & dikompresi.", "success");
         };
@@ -5107,9 +5701,9 @@
 
         let mediaHtml = "";
         if (q.imageSvg) {
-          mediaHtml += `<div class="py-2 flex justify-center">${q.imageSvg}</div>`;
+          mediaHtml += `<div class="py-2 flex justify-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Ilustrasi Soal #${origIdx + 1}')" title="Klik untuk memperbesar">${q.imageSvg}</div>`;
         } else if (q.imageUrl) {
-          mediaHtml += `<div class="py-2 flex justify-center"><img src="${q.imageUrl}" alt="Ilustrasi Soal ${origIdx + 1}" class="max-h-64 rounded-lg border border-gray-300 bg-white p-1.5 object-contain shadow-sm" /></div>`;
+          mediaHtml += `<div class="py-2 flex flex-col items-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Ilustrasi Soal #${origIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi Soal ${origIdx + 1}" class="max-h-64 rounded-lg border border-gray-300 hover:border-[#5c822c] bg-white p-1.5 object-contain shadow-sm transition" /><span class="text-[10px] text-[#4e6f24] font-semibold mt-1">Klik gambar untuk memperbesar</span></div>`;
         }
         if (q.audioUrl) {
           mediaHtml += `<div class="py-1 flex justify-center"><audio controls src="${q.audioUrl}" class="w-full max-w-md"></audio></div>`;
@@ -5592,6 +6186,8 @@
             // Isi latar putih agar gambar PNG transparan (diagram garis hitam) tidak menjadi hitam pekat!
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(0, 0, w, h);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
             ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL("image/jpeg", quality));
           } catch (_) {
@@ -6077,7 +6673,7 @@ ${JSON.stringify(payload)}`;
               </div>
             </div>
 
-            ${q.imageUrl ? `<div class="py-1"><img src="${q.imageUrl}" alt="Ilustrasi Soal" class="max-h-36 rounded-lg border bg-white p-1 object-contain shadow-sm" /></div>` : ''}
+            ${q.imageUrl ? `<div class="py-1 inline-block cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Preview Gambar Soal #${realIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi Soal" class="max-h-36 rounded-lg border hover:border-[#5c822c] bg-white p-1 object-contain shadow-sm transition" /></div>` : ''}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${q.options.map((o, oi) => `
@@ -6845,9 +7441,11 @@ ${JSON.stringify(payload)}`;
 
       // Kompresi adaptif + deduplikasi semua gambar tersemat di Word agar cepat & ringan untuk Cloud Firestore
       const rawImgs = Array.from(docDom.querySelectorAll("img"));
-      const isBulkImages = rawImgs.length > 30;
-      const targetMaxW = isBulkImages ? 360 : 520;
-      const targetQuality = isBulkImages ? 0.62 : 0.72;
+      const isBulkImages = rawImgs.length > 35;
+      // Resolusi tajam (1280px, kualitas 0.90) untuk diagram teknis seperti jangka sorong/mikrometer;
+      // 680px (0.80) untuk paket bergambar massal >35 soal (aman karena Firestore otomatis chunking)
+      const targetMaxW = isBulkImages ? 680 : 1280;
+      const targetQuality = isBulkImages ? 0.80 : 0.90;
       const imageMap = {};
       const compressedBySrc = new Map();
 
@@ -7328,6 +7926,8 @@ ${JSON.stringify(payload)}`;
         blockCopyPaste: document.getElementById("set-ac-block-copy").checked,
         detectFullscreenExit: document.getElementById("set-ac-fullscreen").checked,
         detectSplitScreen: document.getElementById("set-ac-splitscreen").checked,
+        detectScreenshot: document.getElementById("set-ac-screenshot").checked,
+        screenshotWatermark: document.getElementById("set-ac-watermark").checked,
         autoWebcamEnabled: document.getElementById("set-webcam-enabled").checked,
         webcamRequiredToStart: document.getElementById("set-webcam-required").checked,
         aiProctoringEnabled: document.getElementById("set-ai-proctor-enabled").checked,
@@ -7348,6 +7948,12 @@ ${JSON.stringify(payload)}`;
       toggleCbtSidebar,
       closeCbtSidebar,
       adjustCbtFontSize,
+      resetCbtFontSize,
+      openImageLightbox,
+      openImageLightboxFromElement,
+      closeImageLightbox,
+      zoomLightboxBy,
+      resetLightboxZoom,
       switchLoginTab,
       fillToken,
       logoutToHome,
