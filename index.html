@@ -8,7 +8,7 @@
   <!-- Google Fonts: Inter & Noto Sans JP untuk keterbacaan huruf Jepang & Furigana -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700;900&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -48,6 +48,10 @@
     .jp-text {
       font-family: 'Noto Sans JP', 'Inter', sans-serif;
       line-height: 2.15;
+    }
+
+    .jp-serif {
+      font-family: 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', Georgia, serif;
     }
 
     .cbt-scalable-text {
@@ -245,6 +249,67 @@
     <!-- Bottom Hint -->
     <div class="px-4 py-2 bg-gray-950/90 border-t border-white/10 text-center text-[11px] text-gray-300 shrink-0">
       Cubit 2 jari (Pinch) / Scroll / Klik 2x untuk Zoom (50%–450%) &bull; Geser gambar saat diperbesar
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SERTIFIKAT KELULUSAN (JFT / SSW + INKAN ユスフ) ==================== -->
+  <div id="modal-certificate" class="fixed inset-0 z-[96] hidden flex-col bg-black/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
+    <div class="my-auto mx-auto max-w-5xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col">
+      <!-- Modal Top Controls -->
+      <div class="bg-[#5c822c] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="award" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-bold text-sm sm:text-base truncate">Sertifikat Kelulusan Simulasi (合格証明書)</h3>
+            <p id="cert-modal-subtitle" class="text-[11px] text-green-100 truncate">Khusus Peserta Lulus · Stempel Inkan Resmi</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="cert-modal-theme-select" onchange="onCertModalStyleChange()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold outline-none cursor-pointer" title="Tema Background Sertifikat">
+            <option value="classic_jp" class="text-gray-900">Tema: Klasik Jepang (Krem)</option>
+            <option value="nara_olive" class="text-gray-900">Tema: Nara Olive</option>
+            <option value="prometric_navy" class="text-gray-900">Tema: Resmi JFT/SSW Navy</option>
+            <option value="sakura_crimson" class="text-gray-900">Tema: Sakura Gold</option>
+          </select>
+          <select id="cert-modal-stamp-select" onchange="onCertModalStyleChange()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold outline-none cursor-pointer" title="Warna Stempel Inkan">
+            <option value="auto" class="text-gray-900">Stempel: Otomatis (Tema)</option>
+            <option value="#c81e1e" class="text-gray-900">Stempel: Merah Shu-iro</option>
+            <option value="#991b1b" class="text-gray-900">Stempel: Merah Marun</option>
+            <option value="#be123c" class="text-gray-900">Stempel: Merah Krimson</option>
+            <option value="#b45309" class="text-gray-900">Stempel: Emas Tua</option>
+            <option value="#1d4ed8" class="text-gray-900">Stempel: Biru Resmi</option>
+            <option value="#3f5b1c" class="text-gray-900">Stempel: Hijau Zaitun</option>
+          </select>
+          <button type="button" onclick="closeCertificateModal()" class="p-1.5 bg-white/15 hover:bg-white/25 rounded-lg transition" title="Tutup">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Certificate Paper Preview Container -->
+      <div class="p-3 sm:p-6 bg-gray-200/90 overflow-x-auto flex justify-center">
+        <div id="cert-paper-wrapper" class="w-full max-w-[900px] min-w-[300px] shadow-2xl rounded-lg overflow-hidden"></div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="px-4 sm:px-6 py-3.5 bg-gray-50 border-t flex flex-wrap items-center justify-between gap-2.5">
+        <p class="text-[11px] text-gray-500">
+          Stempel Inkan vertikal (<strong id="cert-footer-inkan-label" class="text-red-700 jp-serif">ユスフ</strong>) &amp; warna otomatis menyesuaikan tema sertifikat.
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadCertificatePNG()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs sm:text-sm font-bold rounded-lg shadow flex items-center gap-1.5 transition">
+            <i data-lucide="image-down" class="w-4 h-4"></i> Unduh Gambar (PNG HD)
+          </button>
+          <button type="button" onclick="printCertificate()" class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-xs sm:text-sm font-bold rounded-lg shadow flex items-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Simpan PDF
+          </button>
+          <button type="button" onclick="closeCertificateModal()" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs sm:text-sm font-semibold rounded-lg transition">
+            Tutup
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -823,6 +888,23 @@
             <p class="text-xs text-gray-500">Status Submit</p>
             <p id="res-submit-type" class="font-bold text-gray-800">Normal</p>
           </div>
+        </div>
+
+        <!-- Banner Sertifikat Kelulusan (Hanya tampil jika LULUS / 合格) -->
+        <div id="result-certificate-box" class="hidden mx-5 mb-5 p-4 sm:p-5 rounded-xl bg-gradient-to-r from-[#fdfaf2] via-[#eef4e6] to-[#fdfaf2] border-2 border-[#b8923a]/60 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div class="flex items-center gap-3.5 text-center sm:text-left">
+            <div id="result-cert-inkan-mini" class="shrink-0"></div>
+            <div class="space-y-0.5">
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#8a6823]">
+                <i data-lucide="award" class="w-3.5 h-3.5"></i> Sertifikat Resmi Simulasi (合格証明書)
+              </div>
+              <h3 class="font-bold text-sm sm:text-base text-gray-900">Selamat! Anda berhak mendapatkan Sertifikat Kelulusan</h3>
+              <p class="text-xs text-gray-600">Dilengkapi rekap skor resmi bergaya JFT/SSW &amp; stempel Inkan pengajar. Dapat diunduh sebagai PNG HD atau PDF.</p>
+            </div>
+          </div>
+          <button type="button" onclick="openActiveResultCertificate()" class="w-full sm:w-auto px-5 py-2.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-2 shrink-0 transition">
+            <i data-lucide="file-badge" class="w-4 h-4"></i> Lihat &amp; Unduh Sertifikat
+          </button>
         </div>
       </div>
 
@@ -1628,6 +1710,74 @@
               </div>
             </div>
 
+            <!-- CARD 5: PENGATURAN SERTIFIKAT KELULUSAN & STEMPEL INKAN -->
+            <div class="lg:col-span-2 bg-amber-50/50 border border-amber-200 rounded-xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2.5">
+                <h3 class="font-bold text-sm text-amber-950 flex items-center gap-2">
+                  <i data-lucide="award" class="w-4 h-4 text-amber-700"></i> 5. Sertifikat Kelulusan (JFT / SSW) &amp; Stempel Inkan
+                </h3>
+                <button type="button" onclick="previewSampleCertificate()" class="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i> Pratinjau Contoh Sertifikat
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                <div class="lg:col-span-9 space-y-3.5">
+                  <label class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-800 cursor-pointer">
+                    <input type="checkbox" id="set-cert-enabled" class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
+                    <span>
+                      <strong class="block text-gray-900">Terbitkan Sertifikat Otomatis (Hanya Bagi Peserta yang Lulus / 合格)</strong>
+                      <span class="text-xs text-gray-600">Peserta yang tidak memenuhi KKM tidak akan mendapatkan sertifikat.</span>
+                    </span>
+                  </label>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-bold text-gray-700 mb-1">Teks Stempel Inkan (Vertikal)</label>
+                      <input type="text" id="set-cert-inkan" oninput="updateSettingsInkanPreview()" placeholder="ユスフ" maxlength="6" class="w-full px-3 py-2 border rounded-lg text-sm font-bold jp-serif bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-gray-700 mb-1">Tema Background Sertifikat</label>
+                      <select id="set-cert-theme" onchange="updateSettingsInkanPreview()" class="w-full px-2.5 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
+                        <option value="classic_jp">Klasik Jepang (Washi Krem)</option>
+                        <option value="nara_olive">Nara Academy Olive</option>
+                        <option value="prometric_navy">Resmi JFT / SSW Navy</option>
+                        <option value="sakura_crimson">Sakura Gold Elegan</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-gray-700 mb-1">Warna Stempel Inkan</label>
+                      <select id="set-cert-stamp-color" onchange="updateSettingsInkanPreview()" class="w-full px-2.5 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
+                        <option value="auto">Otomatis (Sesuai Tema)</option>
+                        <option value="#c81e1e">Merah Shu-iro (Klasik)</option>
+                        <option value="#991b1b">Merah Marun</option>
+                        <option value="#be123c">Merah Krimson</option>
+                        <option value="#b45309">Emas Tua</option>
+                        <option value="#1d4ed8">Biru Resmi</option>
+                        <option value="#3f5b1c">Hijau Zaitun</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-gray-700 mb-1">Nama Penandatangan</label>
+                      <input type="text" id="set-cert-signer" placeholder="Yusuf (ユスフ)" class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Jabatan Penandatangan (Bilingual JP / ID)</label>
+                    <input type="text" id="set-cert-title" placeholder="指導責任者 · Pengajar Utama Nara Academy" class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+                  </div>
+                </div>
+
+                <!-- Live Preview Stempel Inkan -->
+                <div class="lg:col-span-3 flex flex-col items-center justify-center bg-white rounded-xl border border-amber-200 p-4 space-y-2 shadow-inner">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Live Preview Inkan</span>
+                  <div id="settings-inkan-preview" class="flex items-center justify-center p-2 rounded-lg transition"></div>
+                  <span id="settings-inkan-color-note" class="text-[10px] text-gray-500 text-center">Stempel Vertikal Melingkar</span>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           <div class="flex justify-end">
@@ -1927,7 +2077,13 @@
       detectMultiFace: true,
       proctorSensitivity: "medium",
       proctorAction: "warn_only",
-      captureViolationSnapshot: true
+      captureViolationSnapshot: true,
+      certEnabled: true,
+      certTheme: "classic_jp",
+      certInkanText: "ユスフ",
+      certInkanColor: "auto",
+      certSignerName: "Yusuf (ユスフ)",
+      certSignerTitle: "指導責任者 · Pengajar Utama Nara Academy"
     };
 
     const DEFAULT_EXAMS = [
@@ -3065,7 +3221,14 @@
         document.getElementById("set-ai-sensitivity").value = appSettings.proctorSensitivity || "medium";
         document.getElementById("set-ai-action").value = appSettings.proctorAction || "warn_only";
         document.getElementById("set-capture-snapshot").checked = appSettings.captureViolationSnapshot !== false;
+        document.getElementById("set-cert-enabled").checked = appSettings.certEnabled !== false;
+        document.getElementById("set-cert-inkan").value = appSettings.certInkanText || "ユスフ";
+        document.getElementById("set-cert-theme").value = appSettings.certTheme || "classic_jp";
+        document.getElementById("set-cert-stamp-color").value = appSettings.certInkanColor || "auto";
+        document.getElementById("set-cert-signer").value = appSettings.certSignerName || "Yusuf (ユスフ)";
+        document.getElementById("set-cert-title").value = appSettings.certSignerTitle || "指導責任者 · Pengajar Utama Nara Academy";
         updateProctorSettingsUI();
+        updateSettingsInkanPreview();
       }
     }
 
@@ -3526,6 +3689,9 @@
         studentId: pendingStudent.studentId,
         examId: pendingExam.id,
         examTitle: pendingExam.title,
+        examCategory: pendingExam.category || "SSW",
+        examField: pendingExam.field || "",
+        kkm: Number(pendingExam.kkm) || 65,
         token: pendingExam.token,
         isMultiSession: activeExamSections.length >= 2,
         currentSessionName: activeExamSections[0].name,
@@ -5073,6 +5239,21 @@
       } else {
         reviewSection.classList.add("hidden");
         if (reviewDisabledNote) reviewDisabledNote.classList.remove("hidden");
+      }
+
+      // Tampilkan box sertifikat HANYA bagi peserta yang LULUS (合格)
+      const certBox = document.getElementById("result-certificate-box");
+      if (certBox) {
+        const eligible = showScore && overallPassed && appSettings.certEnabled !== false;
+        certBox.classList.toggle("hidden", !eligible);
+        if (eligible) {
+          const miniWrap = document.getElementById("result-cert-inkan-mini");
+          if (miniWrap) {
+            const themeObj = getCertThemeConfig(appSettings.certTheme);
+            const inkCol = resolveInkanColor(appSettings.certInkanColor, themeObj);
+            miniWrap.innerHTML = buildInkanSvg(appSettings.certInkanText || "ユスフ", inkCol, 58);
+          }
+        }
       }
 
       showView("view-exam-result");
@@ -8042,6 +8223,7 @@ ${JSON.stringify(payload)}`;
               </td>
               <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">${timeStr}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                ${isSessionEligibleForCertificate(s) ? `<button type="button" onclick="openCertificateForSession('${s.id}')" class="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded text-[11px] font-bold transition" title="Lihat & Unduh Sertifikat Kelulusan">Sertifikat</button>` : ''}
                 <button type="button" onclick="openSessionLogsModal('${s.id}')" class="text-sky-700 hover:underline text-xs font-semibold">Log${Array.isArray(s.violationLogs) && s.violationLogs.length > 0 ? ` (${s.violationLogs.length})` : ''}</button>
                 <button type="button" onclick="deleteSession('${s.id}')" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
               </td>
@@ -8176,6 +8358,7 @@ ${JSON.stringify(payload)}`;
               }">
                 ${!g.bestSession ? 'Sedang Ujian' : (g.anyPassed ? '✓ PERNAH LULUS' : '✗ BELUM LULUS')}
               </span>
+              ${(g.bestSession && isSessionEligibleForCertificate(g.bestSession)) ? `<div><button type="button" onclick="openCertificateForSession('${g.bestSession.id}')" class="mt-1 px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-md text-[10px] font-extrabold transition">🏅 Sertifikat</button></div>` : ''}
             </td>
           </tr>
         `;
@@ -8337,6 +8520,902 @@ ${JSON.stringify(payload)}`;
       showToast("Excel berisi 2 sheet (Mapping_Penilaian & Detail_Riwayat_Sesi) berhasil diunduh!", "success");
     }
 
+    // ==================== OFFICIAL JFT / SSW PASSING CERTIFICATE & INKAN ENGINE ====================
+    const CERT_THEMES = {
+      classic_jp: {
+        name: "Klasik Jepang (Washi Krem)",
+        paperBgStart: "#fffdf6",
+        paperBgEnd: "#f6eed8",
+        outerBorder: "#9a7629",
+        innerBorder: "#c9a44c",
+        accent: "#7c5c19",
+        headerBg: "#263616",
+        headerText: "#ffffff",
+        titleColor: "#1f2937",
+        subColor: "#6b5528",
+        tableHeaderBg: "#ece2c6",
+        badgeBg: "#c81e1e",
+        autoStampColor: "#c81e1e",
+        sealBgTint: "#fdfaf2"
+      },
+      nara_olive: {
+        name: "Nara Academy Olive",
+        paperBgStart: "#fafdf6",
+        paperBgEnd: "#ebf3e1",
+        outerBorder: "#3f5b1c",
+        innerBorder: "#9ab56e",
+        accent: "#3f5b1c",
+        headerBg: "#4e6f24",
+        headerText: "#ffffff",
+        titleColor: "#1e2e0d",
+        subColor: "#4e6f24",
+        tableHeaderBg: "#dfebd0",
+        badgeBg: "#3f5b1c",
+        autoStampColor: "#b91c1c",
+        sealBgTint: "#f4f9ed"
+      },
+      prometric_navy: {
+        name: "Resmi JFT / SSW Navy",
+        paperBgStart: "#ffffff",
+        paperBgEnd: "#eef4fb",
+        outerBorder: "#1e3a5f",
+        innerBorder: "#6488b5",
+        accent: "#1e3a5f",
+        headerBg: "#162d4c",
+        headerText: "#ffffff",
+        titleColor: "#0f2342",
+        subColor: "#335882",
+        tableHeaderBg: "#dce8f5",
+        badgeBg: "#1e3a5f",
+        autoStampColor: "#dc2626",
+        sealBgTint: "#f4f8fd"
+      },
+      sakura_crimson: {
+        name: "Sakura Gold Elegan",
+        paperBgStart: "#fffcfd",
+        paperBgEnd: "#fceef2",
+        outerBorder: "#881337",
+        innerBorder: "#d49b54",
+        accent: "#881337",
+        headerBg: "#7a1233",
+        headerText: "#ffffff",
+        titleColor: "#4c0519",
+        subColor: "#9f1239",
+        tableHeaderBg: "#f9dce4",
+        badgeBg: "#9f1239",
+        autoStampColor: "#be123c",
+        sealBgTint: "#fff5f7"
+      }
+    };
+
+    let currentCertData = null;
+
+    function getCertThemeConfig(themeKey) {
+      return CERT_THEMES[themeKey] || CERT_THEMES.classic_jp;
+    }
+
+    function resolveInkanColor(colorSetting, themeCfg) {
+      if (!colorSetting || colorSetting === "auto") {
+        return (themeCfg && themeCfg.autoStampColor) ? themeCfg.autoStampColor : "#c81e1e";
+      }
+      return colorSetting;
+    }
+
+    // Membangun SVG stempel Inkan Jepang melingkar dengan teks Katakana vertikal (mis. ユスフ)
+    function buildInkanSvg(rawText = "ユスフ", color = "#c81e1e", sizePx = 76) {
+      const chars = Array.from(String(rawText || "ユスフ").trim().slice(0, 6));
+      if (chars.length === 0) chars.push("ユ", "ス", "フ");
+
+      const count = chars.length;
+      const fontSize = count === 1 ? 42 : (count === 2 ? 29 : (count === 3 ? 21 : (count === 4 ? 16.5 : 13.5)));
+      const span = count === 1 ? 0 : (count === 2 ? 36 : (count === 3 ? 52 : (count === 4 ? 58 : 64)));
+      const startY = 50 - span / 2;
+      const step = count > 1 ? (span / (count - 1)) : 0;
+
+      const textNodes = chars.map((ch, i) => {
+        const cy = (startY + i * step).toFixed(1);
+        return `<text x="50" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${escapeHtml(color)}" font-family="'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif" font-weight="900" font-size="${fontSize}">${escapeHtml(ch)}</text>`;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 100 100" width="${sizePx}" height="${sizePx}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stempel Inkan ${escapeHtml(rawText)}" style="display:inline-block;flex-shrink:0;opacity:0.9;">
+          <g transform="rotate(-5 50 50)">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="${escapeHtml(color)}" stroke-width="3.8" />
+            <circle cx="50" cy="50" r="40.6" fill="none" stroke="${escapeHtml(color)}" stroke-width="0.9" opacity="0.55" />
+            ${textNodes}
+          </g>
+        </svg>`;
+    }
+
+    function updateSettingsInkanPreview() {
+      const wrap = document.getElementById("settings-inkan-preview");
+      const note = document.getElementById("settings-inkan-color-note");
+      if (!wrap) return;
+      const txt = (document.getElementById("set-cert-inkan")?.value || "ユスフ").trim() || "ユスフ";
+      const themeKey = document.getElementById("set-cert-theme")?.value || "classic_jp";
+      const colorOpt = document.getElementById("set-cert-stamp-color")?.value || "auto";
+      const theme = getCertThemeConfig(themeKey);
+      const col = resolveInkanColor(colorOpt, theme);
+
+      wrap.style.background = `linear-gradient(135deg, ${theme.paperBgStart}, ${theme.paperBgEnd})`;
+      wrap.style.border = `1px solid ${theme.innerBorder}`;
+      wrap.innerHTML = buildInkanSvg(txt, col, 82);
+      if (note) {
+        note.textContent = `${theme.name} · ${colorOpt === 'auto' ? 'Warna Otomatis' : col}`;
+      }
+    }
+
+    function isSessionEligibleForCertificate(s) {
+      if (!s || s.status === "Mengerjakan") return false;
+      if (s.overallPassed === true) return true;
+      if (s.overallPassed === false) return false;
+      if (s.isMultiSession) {
+        return !!(s.gakkaPassed && s.jitsugiPassed);
+      }
+      const ex = examsList.find(e => e.id === s.examId);
+      const kkm = Number(s.kkm) || Number(ex && ex.kkm) || 65;
+      return (Number(s.score) || 0) >= kkm;
+    }
+
+    function buildCertificateDataFromSession(s) {
+      const ex = examsList.find(e => e.id === s.examId) || null;
+      const category = s.examCategory || (ex && ex.category) || (/jft/i.test(`${s.token} ${s.examTitle}`) ? "JFT-Basic" : "SSW");
+      const field = s.examField || (ex && ex.field) || (category === "JFT-Basic" ? "日本語基礎テスト (A2)" : "特定技能１号");
+      const issueTs = s.endTime || s.startTime || Date.now();
+      const d = new Date(issueTs);
+      const jpDate = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+      const idDate = d.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      const shortCode = String(s.id || "0001").replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase();
+      const prefix = category === "JFT-Basic" ? "JFT" : "SSW";
+      const certNo = `NA-${prefix}-${ymd}-${shortCode}`;
+
+      // Susun rincian hasil per sesi
+      let sections = [];
+      if (Array.isArray(s.sectionResults) && s.sectionResults.length > 0) {
+        sections = s.sectionResults;
+      } else if (s.isMultiSession) {
+        sections = [
+          { key: "gakka", name: "学科試験", label: "学科試験 (Benar / Salah ○・×)", correct: s.gakkaCorrect ?? "-", total: s.gakkaTotal ?? "-", score: Number(s.gakkaScore) || 0, kkm: Number(s.gakkaKkm) || 65, passed: !!s.gakkaPassed },
+          { key: "jitsugi", name: "実技試験", label: "実技試験 (Pilihan Ganda)", correct: s.jitsugiCorrect ?? "-", total: s.jitsugiTotal ?? "-", score: Number(s.jitsugiScore) || 0, kkm: Number(s.jitsugiKkm) || 65, passed: !!s.jitsugiPassed }
+        ];
+      } else {
+        const kkmSingle = Number(s.kkm) || Number(ex && ex.kkm) || 65;
+        sections = [{
+          key: "single",
+          name: category === "JFT-Basic" ? "総合評価 (JFT-Basic A2)" : "評価試験 (Simulasi CBT)",
+          label: s.examTitle || "Simulasi CBT",
+          correct: s.correctCount ?? 0,
+          total: s.totalQuestions ?? 0,
+          score: Number(s.score) || 0,
+          kkm: kkmSingle,
+          passed: true
+        }];
+      }
+
+      const jftScaledScore = Math.round(((Number(s.score) || 0) / 100) * 250);
+
+      return {
+        certNo,
+        studentName: s.studentName || "-",
+        studentId: s.studentId || "-",
+        examTitle: s.examTitle || (ex && ex.title) || "Simulasi Ujian CBT",
+        token: s.token || "-",
+        category,
+        field,
+        isMultiSession: sections.length >= 2,
+        sections,
+        overallScore: Number(s.score) || 0,
+        jftScaledScore,
+        correctCount: s.correctCount ?? 0,
+        totalQuestions: s.totalQuestions ?? 0,
+        jpDate,
+        idDate,
+        orgName: appSettings.orgName || "Nara Academy",
+        inkanText: appSettings.certInkanText || "ユスフ",
+        signerName: appSettings.certSignerName || "Yusuf (ユスフ)",
+        signerTitle: appSettings.certSignerTitle || "指導責任者 · Pengajar Utama Nara Academy",
+        themeKey: appSettings.certTheme || "classic_jp",
+        stampColorOpt: appSettings.certInkanColor || "auto"
+      };
+    }
+
+    function buildCertificatePaperHtml(data) {
+      const t = getCertThemeConfig(data.themeKey);
+      const inkColor = resolveInkanColor(data.stampColorOpt, t);
+      const isJft = data.category === "JFT-Basic";
+
+      const mainTitleJp = isJft
+        ? "JFT-Basic 模擬テスト 判定結果通知書（合格証明書）"
+        : "特定技能１号 模擬評価試験 合格証明書";
+      const mainTitleEn = isJft
+        ? "OFFICIAL SIMULATION SCORE REPORT & PASSING CERTIFICATE · CEFR A2"
+        : "CERTIFICATE OF PASSING · SPECIFIED SKILLED WORKER (SSW) SIMULATION";
+      const attestationJp = isJft
+        ? `上記の者は、${data.orgName}（奈良アカデミー）が実施したJFT-Basic模擬テストにおいて、所定の合格基準に達したことをここに証明する。`
+        : `上記の者は、${data.orgName}（奈良アカデミー）が実施した特定技能１号模擬評価試験において、所定の合格基準に達したことをここに証明する。`;
+      const attestationId = isJft
+        ? `Dengan ini menerangkan bahwa peserta di atas telah memenuhi standar kelulusan pada Simulasi Ujian JFT-Basic A2 yang diselenggarakan oleh ${data.orgName}.`
+        : `Dengan ini menerangkan bahwa peserta di atas telah memenuhi standar kelulusan pada Simulasi Ujian SSW (Tokutei Ginou 1) yang diselenggarakan oleh ${data.orgName}.`;
+
+      const inkanSvg = buildInkanSvg(data.inkanText, inkColor, 78);
+
+      const scoreRowsHtml = data.sections.map((sec) => `
+        <tr style="border-top:1px solid ${t.innerBorder}66;">
+          <td style="padding:8px 10px;font-weight:700;color:${t.titleColor};" class="jp-serif">${escapeHtml(sec.name)}</td>
+          <td style="padding:8px 10px;text-align:center;font-weight:800;font-size:15px;color:${t.accent};">${sec.score}%</td>
+          <td style="padding:8px 10px;text-align:center;color:#374151;">${sec.correct} / ${sec.total}</td>
+          <td style="padding:8px 10px;text-align:center;color:#4b5563;">&ge; ${sec.kkm}%</td>
+          <td style="padding:8px 10px;text-align:center;">
+            <span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${t.badgeBg};color:#ffffff;font-weight:800;font-size:11px;" class="jp-serif">合格 (PASS)</span>
+          </td>
+        </tr>
+      `).join("");
+
+      const jftBarHtml = isJft ? `
+        <div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#ffffffcc;border:1px solid ${t.innerBorder}88;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:${t.titleColor};margin-bottom:4px;">
+            <span class="jp-serif">JFT-Basic 換算スコア (Skala 250)</span>
+            <span style="color:${t.accent};">${data.jftScaledScore} / 250点（合格基準 200点相当）</span>
+          </div>
+          <div style="position:relative;height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;">
+            <div style="height:100%;width:${Math.min(100, data.overallScore)}%;background:${t.accent};"></div>
+            <div style="position:absolute;top:0;bottom:0;left:${data.sections[0]?.kkm || 65}%;width:2px;background:#111827;"></div>
+          </div>
+        </div>` : "";
+
+      const emblemMiniSvg = `
+        <svg viewBox="0 0 120 120" width="54" height="54" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+          <circle cx="60" cy="60" r="54" fill="${t.headerBg}" stroke="#e5c158" stroke-width="3.5" />
+          <circle cx="60" cy="60" r="47" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
+          <circle cx="60" cy="50" r="21" fill="#fcd34d" opacity="0.92" />
+          <path d="M28 34 Q60 41 92 34 L90 40 Q60 45 30 40 Z" fill="#ffffff" />
+          <rect x="34" y="47" width="52" height="4.5" rx="2" fill="#ffffff" />
+          <rect x="42" y="40" width="5.5" height="36" fill="#ffffff" />
+          <rect x="72.5" y="40" width="5.5" height="36" fill="#ffffff" />
+          <path d="M36 86 Q60 93 84 86" fill="none" stroke="#e5c158" stroke-width="2.5" stroke-linecap="round" />
+        </svg>`;
+
+      return `
+        <div class="cert-paper-root" style="position:relative;background:linear-gradient(145deg, ${t.paperBgStart} 0%, ${t.paperBgEnd} 100%);padding:18px;color:${t.titleColor};box-sizing:border-box;">
+          <!-- Outer Formal Double Border -->
+          <div style="position:relative;border:4px double ${t.outerBorder};padding:6px;background:transparent;">
+            <div style="position:relative;border:1.5px solid ${t.innerBorder};padding:22px 26px;overflow:hidden;">
+
+              <!-- Subtle Background Watermark Crest -->
+              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0.045;font-size:120px;font-weight:900;color:${t.outerBorder};transform:rotate(-15deg);user-select:none;" class="jp-serif">
+                合格
+              </div>
+
+              <!-- Corner Ornaments -->
+              <div style="position:absolute;top:6px;left:6px;width:18px;height:18px;border-top:3px solid ${t.outerBorder};border-left:3px solid ${t.outerBorder};"></div>
+              <div style="position:absolute;top:6px;right:6px;width:18px;height:18px;border-top:3px solid ${t.outerBorder};border-right:3px solid ${t.outerBorder};"></div>
+              <div style="position:absolute;bottom:6px;left:6px;width:18px;height:18px;border-bottom:3px solid ${t.outerBorder};border-left:3px solid ${t.outerBorder};"></div>
+              <div style="position:absolute;bottom:6px;right:6px;width:18px;height:18px;border-bottom:3px solid ${t.outerBorder};border-right:3px solid ${t.outerBorder};"></div>
+
+              <!-- TOP OFFICIAL BAR -->
+              <div style="position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:2px solid ${t.outerBorder};">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  ${emblemMiniSvg}
+                  <div>
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.18em;color:${t.subColor};text-transform:uppercase;">${escapeHtml(data.orgName)} · COMPUTER BASED TEST</div>
+                    <div style="font-size:18px;font-weight:900;color:${t.titleColor};letter-spacing:0.08em;" class="jp-serif">奈良アカデミー 試験評価センター</div>
+                  </div>
+                </div>
+                <div style="text-align:right;font-size:11px;color:#374151;line-height:1.55;">
+                  <div><span style="color:#6b7280;">証明書番号 / No.:</span> <strong style="font-family:monospace;color:${t.titleColor};">${escapeHtml(data.certNo)}</strong></div>
+                  <div><span style="color:#6b7280;">発行日 / Terbit:</span> <strong class="jp-serif">${escapeHtml(data.jpDate)}</strong></div>
+                </div>
+              </div>
+
+              <!-- MAIN OFFICIAL TITLE -->
+              <div style="position:relative;z-index:2;text-align:center;margin:18px 0 16px;">
+                <h2 style="margin:0;font-size:23px;font-weight:900;letter-spacing:0.08em;color:${t.titleColor};" class="jp-serif">${escapeHtml(mainTitleJp)}</h2>
+                <p style="margin:4px 0 0;font-size:10.5px;font-weight:700;letter-spacing:0.14em;color:${t.subColor};text-transform:uppercase;">${escapeHtml(mainTitleEn)}</p>
+              </div>
+
+              <!-- CANDIDATE INFO & BIG PASS BADGE -->
+              <div style="position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:stretch;margin-bottom:14px;">
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:#ffffffcc;border:1px solid ${t.innerBorder};">
+                  <tbody>
+                    <tr style="border-bottom:1px solid ${t.innerBorder}66;">
+                      <td style="padding:7px 11px;width:36%;background:${t.tableHeaderBg};font-weight:700;color:${t.titleColor};" class="jp-serif">氏名 / Nama Peserta</td>
+                      <td style="padding:7px 12px;font-weight:800;font-size:15px;color:#111827;">${escapeHtml(data.studentName)}</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid ${t.innerBorder}66;">
+                      <td style="padding:7px 11px;background:${t.tableHeaderBg};font-weight:700;color:${t.titleColor};" class="jp-serif">受験番号 / ID &amp; Kelas</td>
+                      <td style="padding:7px 12px;font-weight:600;color:#1f2937;">${escapeHtml(data.studentId)}</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid ${t.innerBorder}66;">
+                      <td style="padding:7px 11px;background:${t.tableHeaderBg};font-weight:700;color:${t.titleColor};" class="jp-serif">試験区分 / Kategori</td>
+                      <td style="padding:7px 12px;font-weight:600;color:#1f2937;">${escapeHtml(data.category)} &bull; ${escapeHtml(data.field)}</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid ${t.innerBorder}66;">
+                      <td style="padding:7px 11px;background:${t.tableHeaderBg};font-weight:700;color:${t.titleColor};" class="jp-serif">模擬試験名 / Paket</td>
+                      <td style="padding:7px 12px;font-weight:600;color:#1f2937;">${escapeHtml(data.examTitle)} <span style="font-family:monospace;font-size:11px;color:#6b7280;">(${escapeHtml(data.token)})</span></td>
+                    </tr>
+                    <tr>
+                      <td style="padding:7px 11px;background:${t.tableHeaderBg};font-weight:700;color:${t.titleColor};" class="jp-serif">試験日 / Tanggal</td>
+                      <td style="padding:7px 12px;font-weight:600;color:#1f2937;">${escapeHtml(data.jpDate)} <span style="color:#6b7280;font-size:11.5px;">(${escapeHtml(data.idDate)})</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Official PASS Stamp Box -->
+                <div style="min-width:146px;background:#ffffffdd;border:2px solid ${t.outerBorder};border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                  <div style="font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.08em;" class="jp-serif">総合判定 / HASIL</div>
+                  <div style="margin:6px 0;padding:4px 14px;border:2.5px solid ${t.badgeBg};border-radius:8px;color:${t.badgeBg};font-size:28px;font-weight:900;line-height:1.15;letter-spacing:0.12em;" class="jp-serif">合格</div>
+                  <div style="font-size:11px;font-weight:800;color:${t.badgeBg};letter-spacing:0.12em;">PASS · LULUS</div>
+                  <div style="margin-top:6px;padding-top:6px;border-top:1px dashed ${t.innerBorder};width:100%;font-size:12px;font-weight:800;color:${t.titleColor};">
+                    Skor: ${data.overallScore}%
+                  </div>
+                </div>
+              </div>
+
+              <!-- SCORE BREAKDOWN TABLE -->
+              <div style="position:relative;z-index:2;margin-bottom:14px;">
+                <table style="width:100%;border-collapse:collapse;font-size:12px;background:#ffffffd9;border:1px solid ${t.innerBorder};">
+                  <thead>
+                    <tr style="background:${t.headerBg};color:${t.headerText};">
+                      <th style="padding:7px 10px;text-align:left;font-weight:700;" class="jp-serif">試験科目 / Sesi Ujian</th>
+                      <th style="padding:7px 10px;text-align:center;font-weight:700;">得点 / Skor</th>
+                      <th style="padding:7px 10px;text-align:center;font-weight:700;">正解数 / Benar</th>
+                      <th style="padding:7px 10px;text-align:center;font-weight:700;">合格基準 / KKM</th>
+                      <th style="padding:7px 10px;text-align:center;font-weight:700;">判定 / Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${scoreRowsHtml}
+                  </tbody>
+                </table>
+                ${jftBarHtml}
+              </div>
+
+              <!-- FORMAL ATTESTATION -->
+              <div style="position:relative;z-index:2;text-align:center;margin:14px 12px 16px;line-height:1.75;">
+                <p style="margin:0;font-size:13px;font-weight:700;color:${t.titleColor};" class="jp-serif">${escapeHtml(attestationJp)}</p>
+                <p style="margin:4px 0 0;font-size:11px;color:#4b5563;">${escapeHtml(attestationId)}</p>
+              </div>
+
+              <!-- FOOTER WITH AUTHENTIC VERTICAL INKAN STAMP (ユスフ) -->
+              <div style="position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:12px;border-top:1px solid ${t.innerBorder};">
+                <div style="font-size:10px;color:#6b7280;line-height:1.55;max-width:340px;">
+                  <div class="jp-serif" style="font-weight:700;color:${t.subColor};">※本証明書は模擬試験の合格結果を示す公式記録です。</div>
+                  <div>Sertifikat hasil simulasi CBT resmi diterbitkan oleh sistem ${escapeHtml(data.orgName)}.</div>
+                  <div style="font-family:monospace;margin-top:2px;">ID Verifikasi: ${escapeHtml(data.certNo)}</div>
+                </div>
+
+                <!-- Issuer & Inkan Stamp Block -->
+                <div style="display:flex;align-items:center;gap:10px;margin-left:auto;">
+                  <div style="text-align:right;line-height:1.5;">
+                    <div style="font-size:11.5px;color:#374151;" class="jp-serif">${escapeHtml(data.jpDate)}</div>
+                    <div style="font-size:14px;font-weight:900;color:${t.titleColor};letter-spacing:0.06em;" class="jp-serif">${escapeHtml(data.orgName)} · 奈良アカデミー</div>
+                    <div style="font-size:11.5px;font-weight:700;color:${t.subColor};margin-top:2px;">${escapeHtml(data.signerName)}</div>
+                    <div style="font-size:10px;color:#4b5563;">${escapeHtml(data.signerTitle)}</div>
+                  </div>
+                  <!-- Stempel Inkan Melingkar Vertikal (ユスフ) sedikit tumpang tindih ke kiri seperti stempel asli Jepang -->
+                  <div style="margin-left:-10px;display:flex;align-items:center;justify-content:center;" title="Stempel Inkan: ${escapeHtml(data.inkanText)}">
+                    ${inkanSvg}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCertificateModal(certData) {
+      currentCertData = { ...certData };
+      const themeSel = document.getElementById("cert-modal-theme-select");
+      const stampSel = document.getElementById("cert-modal-stamp-select");
+      const footerInkan = document.getElementById("cert-footer-inkan-label");
+      const subEl = document.getElementById("cert-modal-subtitle");
+
+      if (themeSel) themeSel.value = currentCertData.themeKey || "classic_jp";
+      if (stampSel) stampSel.value = currentCertData.stampColorOpt || "auto";
+      if (footerInkan) footerInkan.textContent = currentCertData.inkanText || "ユスフ";
+      if (subEl) subEl.textContent = `${currentCertData.studentName} · ${currentCertData.certNo}`;
+
+      renderCertificateModalPaper();
+      const modal = document.getElementById("modal-certificate");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderCertificateModalPaper() {
+      const wrap = document.getElementById("cert-paper-wrapper");
+      if (!wrap || !currentCertData) return;
+      wrap.innerHTML = buildCertificatePaperHtml(currentCertData);
+    }
+
+    function onCertModalStyleChange() {
+      if (!currentCertData) return;
+      const themeSel = document.getElementById("cert-modal-theme-select");
+      const stampSel = document.getElementById("cert-modal-stamp-select");
+      if (themeSel) currentCertData.themeKey = themeSel.value;
+      if (stampSel) currentCertData.stampColorOpt = stampSel.value;
+      renderCertificateModalPaper();
+    }
+
+    function closeCertificateModal() {
+      const modal = document.getElementById("modal-certificate");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openActiveResultCertificate() {
+      if (!activeSession || !isSessionEligibleForCertificate(activeSession)) {
+        showToast("Sertifikat hanya diterbitkan bagi peserta yang dinyatakan LULUS (合格).", "warning");
+        return;
+      }
+      openCertificateModal(buildCertificateDataFromSession(activeSession));
+    }
+
+    function openCertificateForSession(sessionId) {
+      const s = sessionsList.find(x => x.id === sessionId);
+      if (!s || !isSessionEligibleForCertificate(s)) {
+        showToast("Sertifikat hanya tersedia untuk sesi yang dinyatakan LULUS (合格).", "warning");
+        return;
+      }
+      openCertificateModal(buildCertificateDataFromSession(s));
+    }
+
+    function previewSampleCertificate() {
+      const sampleSession = {
+        id: "sess-demo-8821",
+        studentName: "BUDI SANTOSO",
+        studentId: "SSW JIDOUSHA SEIBI · Kelas A",
+        examTitle: "編集部厳選模擬試験【例】",
+        examCategory: "SSW",
+        examField: "自動車整備 (Perawatan Otomotif)",
+        token: "SSW-DEMO1",
+        isMultiSession: true,
+        status: "Selesai",
+        overallPassed: true,
+        score: 88,
+        correctCount: 44,
+        totalQuestions: 50,
+        gakkaScore: 87,
+        gakkaCorrect: 26,
+        gakkaTotal: 30,
+        gakkaKkm: 65,
+        gakkaPassed: true,
+        jitsugiScore: 90,
+        jitsugiCorrect: 18,
+        jitsugiTotal: 20,
+        jitsugiKkm: 65,
+        jitsugiPassed: true,
+        endTime: Date.now()
+      };
+      const data = buildCertificateDataFromSession(sampleSession);
+      // Pakai nilai input terkini dari form pengaturan agar pengajar bisa langsung meninjau sebelum simpan
+      data.inkanText = document.getElementById("set-cert-inkan")?.value.trim() || "ユスフ";
+      data.themeKey = document.getElementById("set-cert-theme")?.value || "classic_jp";
+      data.stampColorOpt = document.getElementById("set-cert-stamp-color")?.value || "auto";
+      data.signerName = document.getElementById("set-cert-signer")?.value.trim() || "Yusuf (ユスフ)";
+      data.signerTitle = document.getElementById("set-cert-title")?.value.trim() || "指導責任者 · Pengajar Utama Nara Academy";
+      data.orgName = document.getElementById("set-org-name")?.value.trim() || "Nara Academy";
+      openCertificateModal(data);
+    }
+
+    function printCertificate() {
+      if (!currentCertData) return;
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("Izinkan pop-up browser untuk mencetak / menyimpan PDF, atau gunakan tombol Unduh Gambar (PNG HD).", "warning");
+        return;
+      }
+      const paperHtml = buildCertificatePaperHtml(currentCertData);
+      win.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sertifikat · ${escapeHtml(currentCertData.studentName)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 12px; font-family: 'Inter', 'Noto Sans JP', sans-serif; background: #ffffff; display: flex; justify-content: center; }
+    .jp-serif { font-family: 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif; }
+    .print-wrap { width: 100%; max-width: 980px; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="print-wrap">${paperHtml}</div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 500); };<\/script>
+</body>
+</html>`);
+      win.document.close();
+    }
+
+    // Export Sertifikat HD PNG via Pure Canvas 2D (1600x1130, 100% Bebas CORS, Siap Unduh di HP & Desktop)
+    async function downloadCertificatePNG() {
+      if (!currentCertData) return;
+      const data = currentCertData;
+      const t = getCertThemeConfig(data.themeKey);
+      const inkColor = resolveInkanColor(data.stampColorOpt, t);
+      const isJft = data.category === "JFT-Basic";
+
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+
+      const W = 1600;
+      const H = 1130;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // 1. Background Gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, t.paperBgStart);
+      bgGrad.addColorStop(1, t.paperBgEnd);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle diagonal line pattern
+      ctx.save();
+      ctx.strokeStyle = t.innerBorder;
+      ctx.globalAlpha = 0.06;
+      ctx.lineWidth = 1;
+      for (let x = -H; x < W + H; x += 36) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + H, H);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Formal Double Borders & Corner Ornaments
+      ctx.strokeStyle = t.outerBorder;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(32, 32, W - 64, H - 64);
+
+      ctx.strokeStyle = t.innerBorder;
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(46, 46, W - 92, H - 92);
+
+      // Corner accents
+      const drawCorner = (cx, cy, dx, dy) => {
+        ctx.strokeStyle = t.outerBorder;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * 34);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + dx * 34, cy);
+        ctx.stroke();
+      };
+      drawCorner(58, 58, 1, 1);
+      drawCorner(W - 58, 58, -1, 1);
+      drawCorner(58, H - 58, 1, -1);
+      drawCorner(W - 58, H - 58, -1, -1);
+
+      // Subtle Center Watermark "合格"
+      ctx.save();
+      ctx.translate(W / 2, H / 2 + 20);
+      ctx.rotate(-0.24);
+      ctx.fillStyle = t.outerBorder;
+      ctx.globalAlpha = 0.045;
+      ctx.font = "900 240px 'Noto Serif JP', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("合格", 0, 0);
+      ctx.restore();
+
+      // 3. Top Header Bar (Nara Academy Crest + Title + Cert No)
+      const crestX = 135, crestY = 128, crestR = 44;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(crestX, crestY, crestR, 0, Math.PI * 2);
+      ctx.fillStyle = t.headerBg;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#e5c158";
+      ctx.stroke();
+
+      // Rising Sun
+      ctx.beginPath();
+      ctx.arc(crestX, crestY - 8, 17, 0, Math.PI * 2);
+      ctx.fillStyle = "#fcd34d";
+      ctx.fill();
+
+      // Stylized Torii inside crest
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(crestX - 24, crestY - 21, 48, 5);
+      ctx.fillRect(crestX - 20, crestY - 10, 40, 4);
+      ctx.fillRect(crestX - 14, crestY - 17, 5, 31);
+      ctx.fillRect(crestX + 9, crestY - 17, 5, 31);
+      ctx.restore();
+
+      // Org Header Text
+      ctx.fillStyle = t.subColor;
+      ctx.font = "800 18px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${data.orgName.toUpperCase()} · COMPUTER BASED TEST`, 198, 114);
+
+      ctx.fillStyle = t.titleColor;
+      ctx.font = "900 32px 'Noto Serif JP', serif";
+      ctx.fillText("奈良アカデミー 試験評価センター", 198, 152);
+
+      // Right Metadata
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "600 19px Inter, 'Noto Sans JP', sans-serif";
+      ctx.fillText(`証明書番号 / No.: ${data.certNo}`, W - 92, 118);
+      ctx.fillText(`発行日 / Terbit: ${data.jpDate}`, W - 92, 150);
+
+      // Header Divider
+      ctx.strokeStyle = t.outerBorder;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(92, 190);
+      ctx.lineTo(W - 92, 190);
+      ctx.stroke();
+
+      // 4. Main Certificate Title
+      ctx.textAlign = "center";
+      ctx.fillStyle = t.titleColor;
+      ctx.font = "900 44px 'Noto Serif JP', serif";
+      const mainTitleJp = isJft
+        ? "JFT-Basic 模擬テスト 判定結果通知書（合格証明書）"
+        : "特定技能１号 模擬評価試験 合格証明書";
+      ctx.fillText(mainTitleJp, W / 2, 258);
+
+      ctx.fillStyle = t.subColor;
+      ctx.font = "700 18px Inter, sans-serif";
+      const mainTitleEn = isJft
+        ? "OFFICIAL SIMULATION SCORE REPORT & PASSING CERTIFICATE · CEFR A2"
+        : "CERTIFICATE OF PASSING · SPECIFIED SKILLED WORKER (SSW) SIMULATION";
+      ctx.fillText(mainTitleEn, W / 2, 294);
+
+      // 5. Candidate Info Table (Left) + Official PASS Stamp Card (Right)
+      const infoX = 92, infoY = 330, infoW = 1110, rowH = 52;
+      const infoRows = [
+        ["氏名 / Nama Peserta", data.studentName, true],
+        ["受験番号 / ID & Kelas", data.studentId, false],
+        ["試験区分 / Kategori", `${data.category} • ${data.field}`, false],
+        ["模擬試験名 / Paket", `${data.examTitle} (${data.token})`, false],
+        ["試験日 / Tanggal", `${data.jpDate} (${data.idDate})`, false]
+      ];
+      const infoH = infoRows.length * rowH;
+
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      ctx.fillRect(infoX, infoY, infoW, infoH);
+
+      infoRows.forEach((r, idx) => {
+        const ry = infoY + idx * rowH;
+        ctx.fillStyle = t.tableHeaderBg;
+        ctx.fillRect(infoX, ry, 340, rowH);
+
+        ctx.strokeStyle = t.innerBorder;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(infoX, ry, infoW, rowH);
+
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = t.titleColor;
+        ctx.font = "700 20px 'Noto Serif JP', Inter, sans-serif";
+        ctx.fillText(r[0], infoX + 18, ry + rowH / 2);
+
+        ctx.fillStyle = "#111827";
+        ctx.font = r[2] ? "800 26px Inter, 'Noto Sans JP', sans-serif" : "600 21px Inter, 'Noto Sans JP', sans-serif";
+        ctx.fillText(String(r[1]).slice(0, 56), infoX + 362, ry + rowH / 2);
+      });
+
+      // Right PASS Box
+      const passX = infoX + infoW + 26;
+      const passW = (W - 92) - passX;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillRect(passX, infoY, passW, infoH);
+      ctx.strokeStyle = t.outerBorder;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(passX, infoY, passW, infoH);
+
+      const passCx = passX + passW / 2;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#6b7280";
+      ctx.font = "700 17px 'Noto Serif JP', Inter, sans-serif";
+      ctx.fillText("総合判定 / HASIL", passCx, infoY + 38);
+
+      // Inner red/accent frame around 合格
+      ctx.strokeStyle = t.badgeBg;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(passCx - 86, infoY + 66, 172, 86);
+
+      ctx.fillStyle = t.badgeBg;
+      ctx.font = "900 54px 'Noto Serif JP', serif";
+      ctx.fillText("合格", passCx, infoY + 111);
+
+      ctx.font = "800 19px Inter, sans-serif";
+      ctx.fillText("PASS · LULUS", passCx, infoY + 184);
+
+      ctx.strokeStyle = t.innerBorder;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(passX + 24, infoY + 206);
+      ctx.lineTo(passX + passW - 24, infoY + 206);
+      ctx.stroke();
+
+      ctx.fillStyle = t.titleColor;
+      ctx.font = "800 22px Inter, sans-serif";
+      ctx.fillText(`Skor: ${data.overallScore}%`, passCx, infoY + 234);
+
+      // 6. Score Breakdown Table
+      const scY = infoY + infoH + 26;
+      const scW = W - 184;
+      const scHeadH = 48;
+      const scRowH = 50;
+
+      ctx.fillStyle = t.headerBg;
+      ctx.fillRect(infoX, scY, scW, scHeadH);
+
+      const cols = [
+        { label: "試験科目 / Sesi Ujian", x: infoX + 20, align: "left" },
+        { label: "得点 / Skor", x: infoX + 580, align: "center" },
+        { label: "正解数 / Benar", x: infoX + 800, align: "center" },
+        { label: "合格基準 / KKM", x: infoX + 1040, align: "center" },
+        { label: "判定 / Status", x: infoX + 1280, align: "center" }
+      ];
+
+      ctx.fillStyle = t.headerText;
+      ctx.font = "700 19px 'Noto Serif JP', Inter, sans-serif";
+      ctx.textBaseline = "middle";
+      cols.forEach(c => {
+        ctx.textAlign = c.align;
+        ctx.fillText(c.label, c.x, scY + scHeadH / 2);
+      });
+
+      data.sections.forEach((sec, si) => {
+        const ry = scY + scHeadH + si * scRowH;
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillRect(infoX, ry, scW, scRowH);
+        ctx.strokeStyle = t.innerBorder;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(infoX, ry, scW, scRowH);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = t.titleColor;
+        ctx.font = "700 21px 'Noto Serif JP', sans-serif";
+        ctx.fillText(sec.name, cols[0].x, ry + scRowH / 2);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = t.accent;
+        ctx.font = "800 24px Inter, sans-serif";
+        ctx.fillText(`${sec.score}%`, cols[1].x, ry + scRowH / 2);
+
+        ctx.fillStyle = "#374151";
+        ctx.font = "600 20px Inter, sans-serif";
+        ctx.fillText(`${sec.correct} / ${sec.total}`, cols[2].x, ry + scRowH / 2);
+
+        ctx.fillStyle = "#4b5563";
+        ctx.fillText(`≥ ${sec.kkm}%`, cols[3].x, ry + scRowH / 2);
+
+        // Pill badge
+        const bx = cols[4].x - 68, by = ry + 10, bw = 136, bh = 30;
+        ctx.fillStyle = t.badgeBg;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 15) : ctx.rect(bx, by, bw, bh);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 16px 'Noto Serif JP', Inter, sans-serif";
+        ctx.fillText("合格 (PASS)", cols[4].x, ry + scRowH / 2);
+      });
+
+      const afterTableY = scY + scHeadH + data.sections.length * scRowH;
+
+      // 7. Formal Attestation Paragraph
+      const attY = Math.max(afterTableY + 46, 822);
+      ctx.textAlign = "center";
+      ctx.fillStyle = t.titleColor;
+      ctx.font = "700 22px 'Noto Serif JP', serif";
+      const attJp = isJft
+        ? `上記の者は、${data.orgName}（奈良アカデミー）が実施したJFT-Basic模擬テストにおいて、所定の合格基準に達したことをここに証明する。`
+        : `上記の者は、${data.orgName}（奈良アカデミー）が実施した特定技能１号模擬評価試験において、所定の合格基準に達したことをここに証明する。`;
+      ctx.fillText(attJp, W / 2, attY);
+
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "500 17px Inter, sans-serif";
+      const attId = isJft
+        ? `Dengan ini menerangkan bahwa peserta di atas telah memenuhi standar kelulusan Simulasi Ujian JFT-Basic A2 di ${data.orgName}.`
+        : `Dengan ini menerangkan bahwa peserta di atas telah memenuhi standar kelulusan Simulasi Ujian SSW (Tokutei Ginou 1) di ${data.orgName}.`;
+      ctx.fillText(attId, W / 2, attY + 34);
+
+      // 8. Footer Divider, Verification Note & Authentic Circular Vertical Inkan Stamp (ユスフ)
+      const footY = 910;
+      ctx.strokeStyle = t.innerBorder;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(92, footY);
+      ctx.lineTo(W - 92, footY);
+      ctx.stroke();
+
+      // Left verification text
+      ctx.textAlign = "left";
+      ctx.fillStyle = t.subColor;
+      ctx.font = "700 16px 'Noto Serif JP', sans-serif";
+      ctx.fillText("※本証明書は模擬試験の合格結果を示す公式記録です。", 96, footY + 40);
+      ctx.fillStyle = "#6b7280";
+      ctx.font = "500 15px Inter, sans-serif";
+      ctx.fillText(`Sertifikat simulasi CBT resmi · ${data.orgName}`, 96, footY + 68);
+      ctx.fillText(`ID Verifikasi: ${data.certNo}`, 96, footY + 94);
+
+      // Right Signer Text
+      const stampCenterX = W - 154;
+      const stampCenterY = footY + 78;
+      const textRightX = stampCenterX - 62;
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#374151";
+      ctx.font = "600 18px 'Noto Serif JP', sans-serif";
+      ctx.fillText(data.jpDate, textRightX, footY + 34);
+
+      ctx.fillStyle = t.titleColor;
+      ctx.font = "900 24px 'Noto Serif JP', serif";
+      ctx.fillText(`${data.orgName} · 奈良アカデミー`, textRightX, footY + 68);
+
+      ctx.fillStyle = t.subColor;
+      ctx.font = "700 19px Inter, 'Noto Sans JP', sans-serif";
+      ctx.fillText(data.signerName, textRightX, footY + 98);
+
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "500 15px Inter, 'Noto Sans JP', sans-serif";
+      ctx.fillText(data.signerTitle, textRightX, footY + 124);
+
+      // Authentic Circular Vertical Inkan Stamp (ユスフ) on Canvas
+      ctx.save();
+      ctx.translate(stampCenterX, stampCenterY);
+      ctx.rotate(-0.085); // Natural hand-stamped tilt
+      ctx.globalAlpha = 0.9;
+
+      const stampR = 54;
+      ctx.beginPath();
+      ctx.arc(0, 0, stampR, 0, Math.PI * 2);
+      ctx.strokeStyle = inkColor;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, stampR - 5.5, 0, Math.PI * 2);
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.55;
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.92;
+      const inkanChars = Array.from(String(data.inkanText || "ユスフ").trim().slice(0, 6));
+      if (inkanChars.length === 0) inkanChars.push("ユ", "ス", "フ");
+      const cnt = inkanChars.length;
+      const iFontSize = cnt === 1 ? 48 : (cnt === 2 ? 34 : (cnt === 3 ? 25 : (cnt === 4 ? 20 : 16)));
+      const iSpan = cnt === 1 ? 0 : (cnt === 2 ? 42 : (cnt === 3 ? 62 : (cnt === 4 ? 68 : 74)));
+      const iStartY = -iSpan / 2;
+      const iStep = cnt > 1 ? (iSpan / (cnt - 1)) : 0;
+
+      ctx.fillStyle = inkColor;
+      ctx.font = `900 ${iFontSize}px 'Noto Serif JP', 'Yu Mincho', serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      inkanChars.forEach((ch, idx) => {
+        ctx.fillText(ch, 0, iStartY + idx * iStep);
+      });
+      ctx.restore();
+
+      // Trigger Download PNG
+      const safeName = String(data.studentName || "Peserta").replace(/[^a-zA-Z0-9_\-]/g, "_");
+      const dataUrl = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `Sertifikat_Lulus_${safeName}_${data.token || "CBT"}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Sertifikat HD (PNG) berhasil diunduh!", "success");
+    }
+
     // ==================== SYSTEM SETTINGS FORM ====================
     document.getElementById("form-system-settings").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -8366,7 +9445,13 @@ ${JSON.stringify(payload)}`;
         detectMultiFace: document.getElementById("set-ai-multi-face").checked,
         proctorSensitivity: document.getElementById("set-ai-sensitivity").value,
         proctorAction: document.getElementById("set-ai-action").value,
-        captureViolationSnapshot: document.getElementById("set-capture-snapshot").checked
+        captureViolationSnapshot: document.getElementById("set-capture-snapshot").checked,
+        certEnabled: document.getElementById("set-cert-enabled").checked,
+        certInkanText: document.getElementById("set-cert-inkan").value.trim() || "ユスフ",
+        certTheme: document.getElementById("set-cert-theme").value || "classic_jp",
+        certInkanColor: document.getElementById("set-cert-stamp-color").value || "auto",
+        certSignerName: document.getElementById("set-cert-signer").value.trim() || "Yusuf (ユスフ)",
+        certSignerTitle: document.getElementById("set-cert-title").value.trim() || "指導責任者 · Pengajar Utama Nara Academy"
       };
       await saveSettingsToDB(newSettings);
       showToast("Semua pengaturan sistem & proctoring berhasil disimpan ke Cloud!", "success");
@@ -8461,7 +9546,15 @@ ${JSON.stringify(payload)}`;
       toggleSettingsCameraTest,
       stopSettingsCameraTest,
       toggleUserReviewVisibility,
-      toggleReviewExplanationsOnly
+      toggleReviewExplanationsOnly,
+      updateSettingsInkanPreview,
+      openActiveResultCertificate,
+      openCertificateForSession,
+      previewSampleCertificate,
+      onCertModalStyleChange,
+      closeCertificateModal,
+      printCertificate,
+      downloadCertificatePNG
     });
 
     // ==================== BOOTSTRAP APP ====================
