@@ -2686,7 +2686,11 @@
     function switchToMemoryMode(reason = "") {
       clearFirestoreListeners();
       isFirebaseReady = false;
-      loadLocalData();
+      // Jangan timpa examsList di RAM dengan localStorage jika di RAM sudah ada soal lengkap
+      const hasLoadedInRam = Array.isArray(examsList) && examsList.some(e => Array.isArray(e.questions) && e.questions.length > 0 && !e._localStripped);
+      if (!hasLoadedInRam) {
+        loadLocalData();
+      }
       const dot = document.getElementById("db-status-dot");
       const txt = document.getElementById("db-status-text");
       if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300";
@@ -2750,10 +2754,11 @@
       }
     }
 
-    const FIRESTORE_SINGLE_DOC_LIMIT = 650000; // < 1 MiB limit Firestore dengan margin aman
-    const FIRESTORE_CHUNK_MAX_BYTES = 520000;  // Maks ~520 KB per dokumen pecahan
+    const FIRESTORE_SINGLE_DOC_LIMIT = 620000; // < 1 MiB limit Firestore dengan margin aman
+    const FIRESTORE_CHUNK_MAX_BYTES = 480000;  // Maks ~480 KB per dokumen pecahan
     const examChunkLoadPromises = {};
     const examChunkDocIdsByParent = {};
+    const savingExamIds = new Set(); // Write-lock agar onSnapshot tidak menimpa paket saat sedang disimpan
 
     function getJsonByteSize(obj) {
       try {
@@ -2774,8 +2779,39 @@
       return { questionCount: qs.length, gakkaCount, jitsugiCount };
     }
 
-    function makeTopLevelChunkId(examId, index) {
+    function makeLegacyChunkId(examId, index) {
       return `chunk__${examId}__${index}`;
+    }
+
+    function makeVersionedChunkId(examId, version, index) {
+      return `chunk__${examId}__v${version}__${index}`;
+    }
+
+    function parseChunkParentId(docId, rawData) {
+      if (rawData && rawData.parentExamId) return rawData.parentExamId;
+      const mVer = String(docId || "").match(/^chunk__(.+?)__v\d+__\d+$/);
+      if (mVer) return mVer[1];
+      const mLeg = String(docId || "").match(/^chunk__(.+?)__\d+$/);
+      if (mLeg) return mLeg[1];
+      return "";
+    }
+
+    // Pastikan tidak ada 1 soal tunggal yang ukurannya melebihi batas dokumen Firestore
+    async function ensureQuestionsFitChunkLimit(questions) {
+      const safeQs = [];
+      for (const q of (questions || [])) {
+        let item = q;
+        if (item && item.imageUrl && String(item.imageUrl).startsWith("data:image") && getJsonByteSize(item) > 420000) {
+          const shrunk = await compressImageDataUrl(item.imageUrl, 760, 0.72);
+          if (shrunk) item = { ...item, imageUrl: shrunk };
+          if (getJsonByteSize(item) > 460000) {
+            const shrunk2 = await compressImageDataUrl(item.imageUrl, 520, 0.62);
+            if (shrunk2) item = { ...item, imageUrl: shrunk2 };
+          }
+        }
+        safeQs.push(item);
+      }
+      return safeQs;
     }
 
     async function ensureExamQuestionsLoaded(examOrId, forceReload = false) {
@@ -2788,8 +2824,9 @@
       const alreadyLoaded = !ex.isChunked || (
         !forceReload &&
         Array.isArray(ex.questions) &&
+        ex.questions.length > 0 &&
         ex.questions.length >= expectedCount &&
-        (expectedCount === 0 || ex._chunksLoadedUpdatedAt === ex.updatedAt)
+        (expectedCount === 0 || ex._chunksLoadedUpdatedAt === (ex.chunkVersion || ex.updatedAt))
       );
       if (alreadyLoaded) return ex;
 
@@ -2802,12 +2839,15 @@
       const loadTask = (async () => {
         try {
           const totalChunks = Number(ex.chunkCount) || 0;
-          const merged = [];
+          const ver = ex.chunkVersion || null;
+          let merged = [];
+
           if (totalChunks > 0) {
+            const idList = Array.from({ length: totalChunks }, (_, idx) =>
+              ver ? makeVersionedChunkId(ex.id, ver, idx) : makeLegacyChunkId(ex.id, idx)
+            );
             const snaps = await Promise.all(
-              Array.from({ length: totalChunks }, (_, idx) =>
-                fbMod.getDoc(fbMod.doc(db, 'nara_cbt_exams', makeTopLevelChunkId(ex.id, idx))).catch(() => null)
-              )
+              idList.map(cid => fbMod.getDoc(fbMod.doc(db, 'nara_cbt_exams', cid)).catch(() => null))
             );
             snaps
               .filter(s => s && s.exists())
@@ -2818,10 +2858,24 @@
               });
           }
 
+          // Fallback: coba baca dari daftar chunk yang diketahui jika ID versi berbeda
+          if (merged.length === 0 && Array.isArray(examChunkDocIdsByParent[ex.id]) && examChunkDocIdsByParent[ex.id].length > 0) {
+            const snaps = await Promise.all(
+              examChunkDocIdsByParent[ex.id].map(cid => fbMod.getDoc(fbMod.doc(db, 'nara_cbt_exams', cid)).catch(() => null))
+            );
+            const docs = snaps.filter(s => s && s.exists()).map(s => s.data());
+            const byVer = ver ? docs.filter(d => d.chunkVersion === ver || d.updatedAt === ver) : [];
+            const chosen = (byVer.length > 0 ? byVer : docs).sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0));
+            chosen.forEach(chunk => {
+              if (Array.isArray(chunk.questions)) merged.push(...chunk.questions);
+            });
+          }
+
           if (merged.length > 0) {
             ex.questions = merged;
-            ex.questionCount = merged.length || expectedCount;
-            ex._chunksLoadedUpdatedAt = ex.updatedAt;
+            ex.questionCount = merged.length;
+            ex._chunksLoadedUpdatedAt = ver || ex.updatedAt;
+            delete ex._localStripped;
             const idx = examsList.findIndex(item => item.id === ex.id);
             if (idx >= 0) examsList[idx] = ex;
             saveLocalData();
@@ -2842,14 +2896,14 @@
     function splitQuestionsIntoSafeChunks(questions, maxBytes = FIRESTORE_CHUNK_MAX_BYTES) {
       const chunks = [];
       let currentChunk = [];
-      let currentBytes = 96;
+      let currentBytes = 128;
 
       for (const q of questions) {
-        const qBytes = getJsonByteSize(q) + 16;
+        const qBytes = getJsonByteSize(q) + 24;
         if (currentChunk.length > 0 && (currentBytes + qBytes > maxBytes)) {
           chunks.push(currentChunk);
           currentChunk = [q];
-          currentBytes = 96 + qBytes;
+          currentBytes = 128 + qBytes;
         } else {
           currentChunk.push(q);
           currentBytes += qBytes;
@@ -2867,7 +2921,7 @@
         console.error("Firestore error:", err);
         const code = err && err.code ? err.code : "";
         if (code === "permission-denied") {
-          showToast("Akses Firestore ditolak. Pastikan Rules Firestore diaktifkan (Test Mode).", "error");
+          showToast("Akses Firestore ditolak (Rules kedaluwarsa / permission-denied). Perbarui Rules di Firebase Console!", "error");
           switchToMemoryMode("Cek Rules Firestore");
         } else {
           switchToMemoryMode();
@@ -2886,8 +2940,7 @@
         applySettingsToUI();
       }, handleSnapshotError));
 
-      // 2. Exams (menyimpan paket normal & pecahan paket bergambar di koleksi top-level yang sama
-      //    sehingga 100% kompatibel dengan Firestore Rules tanpa perlu izin subkoleksi tambahan)
+      // 2. Exams (mendukung paket normal, chunk legacy, & atomic versioned chunks anti-hilang)
       const examsColRef = fbMod.collection(db, 'nara_cbt_exams');
       firestoreUnsubscribes.push(fbMod.onSnapshot(examsColRef, (snap) => {
         const parentDocs = [];
@@ -2898,7 +2951,7 @@
         snap.docs.forEach(d => {
           const raw = d.data() || {};
           if (raw.isExamChunk === true || d.id.startsWith("chunk__")) {
-            const pid = raw.parentExamId || (d.id.match(/^chunk__(.+?)__\d+$/) || [])[1];
+            const pid = parseChunkParentId(d.id, raw);
             if (pid) {
               if (!chunksByParent[pid]) chunksByParent[pid] = [];
               chunksByParent[pid].push({ docId: d.id, ...raw });
@@ -2923,29 +2976,55 @@
           const prevById = new Map(examsList.map(e => [e.id, e]));
 
           examsList = parentDocs.map(data => {
+            const prev = prevById.get(data.id);
+
+            // Jika paket ini sedang dalam proses upload/simpan di browser ini, pertahankan data RAM agar tidak kedip/terpotong!
+            if (savingExamIds.has(data.id) && prev) {
+              return prev;
+            }
+
             if (data.isChunked) {
               const allChunks = chunksByParent[data.id] || [];
-              const matchingTs = data.updatedAt
-                ? allChunks.filter(c => c.updatedAt === data.updatedAt)
+              const targetVer = data.chunkVersion || data.updatedAt || null;
+
+              // Prioritas 1: cocokkan chunkVersion tepat (atomic)
+              let chosen = data.chunkVersion
+                ? allChunks.filter(c => c.chunkVersion === data.chunkVersion)
                 : [];
-              const chosen = (matchingTs.length > 0 ? matchingTs : allChunks)
-                .slice()
-                .sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0));
+              // Prioritas 2: cocokkan updatedAt tepat
+              if (chosen.length === 0 && targetVer) {
+                chosen = allChunks.filter(c => c.updatedAt === targetVer);
+              }
+              // Prioritas 3: fallback ambil versi terbaru yang paling lengkap dari seluruh chunk milik paket ini
+              if (chosen.length === 0 && allChunks.length > 0) {
+                const byIndex = new Map();
+                allChunks.forEach(c => {
+                  const ci = Number(c.index) || 0;
+                  const existing = byIndex.get(ci);
+                  if (!existing || (Number(c.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
+                    byIndex.set(ci, c);
+                  }
+                });
+                chosen = Array.from(byIndex.values());
+              }
+
+              chosen = chosen.slice().sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0));
 
               const merged = [];
               chosen.forEach(ch => {
                 if (Array.isArray(ch.questions)) merged.push(...ch.questions);
               });
 
-              if (merged.length > 0) {
+              const expectedCnt = Number(data.questionCount) || 0;
+              if (merged.length > 0 && (merged.length >= expectedCnt || !(prev && Array.isArray(prev.questions) && prev.questions.length > merged.length))) {
                 data.questions = merged;
-                data.questionCount = merged.length;
-                data._chunksLoadedUpdatedAt = data.updatedAt;
+                data.questionCount = Math.max(merged.length, expectedCnt);
+                data._chunksLoadedUpdatedAt = targetVer;
+              } else if (prev && Array.isArray(prev.questions) && prev.questions.length > 0) {
+                data.questions = prev.questions;
+                data._chunksLoadedUpdatedAt = prev._chunksLoadedUpdatedAt;
               } else {
-                const prev = prevById.get(data.id);
-                if (prev && Array.isArray(prev.questions) && prev.questions.length > 0) {
-                  data.questions = prev.questions;
-                }
+                data.questions = merged;
               }
             }
             return data;
@@ -2978,9 +3057,47 @@
       }, handleSnapshotError));
     }
 
-    async function saveExamToDB(examObj, onProgress = null) {
-      const allQs = Array.isArray(examObj.questions) ? examObj.questions : [];
-      const stats = computeExamQuestionStats(examObj);
+    // Simpan HANYA metadata paket (judul, token, durasi, KKM, aktif, acak) TANPA pernah menyentuh soal atau chunk!
+    async function saveExamMetadataToDB(examId, metaFields) {
+      const existing = examsList.find(e => e.id === examId);
+      if (!existing) return { ok: false };
+
+      const updatedLocal = { ...existing, ...metaFields };
+      const idx = examsList.findIndex(e => e.id === examId);
+      if (idx >= 0) examsList[idx] = updatedLocal;
+      saveLocalData();
+
+      if (isFirebaseReady && fbMod && db) {
+        try {
+          const examDocRef = fbMod.doc(db, 'nara_cbt_exams', examId);
+          await fbMod.setDoc(examDocRef, metaFields, { merge: true });
+          renderAvailableTokensHint();
+          return { ok: true, cloudSynced: true };
+        } catch (err) {
+          console.error("Gagal memperbarui metadata paket ke Cloud:", err);
+          showToast("Gagal sinkron metadata paket ke Cloud: " + (err && err.message ? err.message : ""), "error");
+          return { ok: false, error: err };
+        }
+      }
+      renderAvailableTokensHint();
+      return { ok: true, cloudSynced: false };
+    }
+
+    async function saveExamToDB(examObj, onProgress = null, options = {}) {
+      const allowEmptyOverwrite = !!(options && options.allowEmptyOverwrite);
+      const rawQs = Array.isArray(examObj.questions) ? examObj.questions : [];
+      const prevExam = examsList.find(e => e.id === examObj.id);
+      const prevCount = prevExam ? Math.max((prevExam.questions || []).length, Number(prevExam.questionCount) || 0) : 0;
+
+      // GUARD ANTI-HILANG: cegah penimpaan tak sengaja menjadi 0 soal jika paket sebelumnya punya banyak soal!
+      if (rawQs.length === 0 && prevCount > 1 && !allowEmptyOverwrite) {
+        console.warn("saveExamToDB diblokir oleh Guard Anti-Hilang: mencoba menimpa", prevCount, "soal menjadi 0.");
+        showToast("Proteksi Data Aktif: penyimpanan dibatalkan agar soal paket tidak tertimpa kosong. Coba muat ulang halaman.", "error");
+        return { ok: false, blocked: true };
+      }
+
+      const allQs = await ensureQuestionsFitChunkLimit(rawQs);
+      const stats = computeExamQuestionStats({ ...examObj, questions: allQs });
       const updatedAt = Date.now();
 
       const fullLocalObj = {
@@ -3003,6 +3120,11 @@
       const needsChunking = totalBytes > FIRESTORE_SINGLE_DOC_LIMIT;
 
       fullLocalObj.isChunked = needsChunking;
+      if (needsChunking) {
+        fullLocalObj.chunkVersion = updatedAt;
+      } else {
+        delete fullLocalObj.chunkVersion;
+      }
       fullLocalObj._chunksLoadedUpdatedAt = updatedAt;
 
       const idx = examsList.findIndex(e => e.id === fullLocalObj.id);
@@ -3015,6 +3137,7 @@
       let cloudError = null;
 
       if (isFirebaseReady && fbMod && db) {
+        savingExamIds.add(fullLocalObj.id);
         try {
           const examDocRef = fbMod.doc(db, 'nara_cbt_exams', fullLocalObj.id);
           const knownOldChunkIds = Array.isArray(examChunkDocIdsByParent[fullLocalObj.id])
@@ -3024,8 +3147,9 @@
           if (!needsChunking) {
             cleanBase.isChunked = false;
             cleanBase.chunkCount = 0;
+            cleanBase.chunkVersion = 0;
             await fbMod.setDoc(examDocRef, cleanBase);
-            // Hapus pecahan top-level lama jika sebelumnya paket sempat dipecah
+            // Hapus pecahan lama HANYA SETELAH dokumen tunggal baru berhasil tersimpan!
             if (knownOldChunkIds.length > 0) {
               await Promise.all(
                 knownOldChunkIds.map(cid => fbMod.deleteDoc(fbMod.doc(db, 'nara_cbt_exams', cid)).catch(() => {}))
@@ -3038,7 +3162,8 @@
             chunkCount = chunks.length;
             fullLocalObj.chunkCount = chunkCount;
 
-            // Tulis semua pecahan langsung ke koleksi top-level 'nara_cbt_exams' (aman dari permission subkoleksi)
+            // ATOMIC VERSIONED CHUNKS: tulis ke ID baru (chunk__<id>__v<updatedAt>__<i>)
+            // sehingga jika gagal di tengah jalan, chunk versi sebelumnya TIDAK rusak atau hilang!
             let doneCount = 0;
             const writtenIds = [];
             if (onProgress) onProgress(0, chunkCount);
@@ -3047,12 +3172,13 @@
               const batchSlice = chunks.slice(i, i + batchConcurrency);
               await Promise.all(batchSlice.map((chunkQs, bi) => {
                 const cIdx = i + bi;
-                const chunkDocId = makeTopLevelChunkId(fullLocalObj.id, cIdx);
+                const chunkDocId = makeVersionedChunkId(fullLocalObj.id, updatedAt, cIdx);
                 writtenIds.push(chunkDocId);
                 const chunkRef = fbMod.doc(db, 'nara_cbt_exams', chunkDocId);
                 return fbMod.setDoc(chunkRef, {
                   isExamChunk: true,
                   parentExamId: fullLocalObj.id,
+                  chunkVersion: updatedAt,
                   index: cIdx,
                   questions: chunkQs,
                   updatedAt
@@ -3062,12 +3188,13 @@
               if (onProgress) onProgress(doneCount, chunkCount);
             }
 
-            // Simpan dokumen induk ringan (<2 KB) berisi metadata & statistik sesi
+            // Setelah SEMUA chunk baru sukses ditulis, barulah arahkan dokumen induk ke versi baru secara atomik
             const parentDoc = {
               ...cleanBase,
               questions: [],
               isChunked: true,
-              chunkStorage: "top_level",
+              chunkStorage: "top_level_v2",
+              chunkVersion: updatedAt,
               chunkCount: chunks.length,
               questionCount: stats.questionCount,
               gakkaCount: stats.gakkaCount,
@@ -3076,7 +3203,7 @@
             };
             await fbMod.setDoc(examDocRef, parentDoc);
 
-            // Hapus sisa chunk lama yang tidak terpakai
+            // Hapus chunk versi lama HANYA SETELAH parentDoc sukses menunjuk ke versi baru!
             const writtenSet = new Set(writtenIds);
             const staleIds = knownOldChunkIds.filter(cid => !writtenSet.has(cid));
             if (staleIds.length > 0) {
@@ -3091,6 +3218,8 @@
           cloudError = err;
           console.error("Gagal simpan paket ke Cloud:", err);
           showToast("Gagal sinkron ke Cloud: " + (err && err.message ? err.message : "cek koneksi/aturan Firestore"), "error");
+        } finally {
+          savingExamIds.delete(fullLocalObj.id);
         }
       }
 
@@ -3106,8 +3235,10 @@
         try {
           const toDeleteSet = new Set(examChunkDocIdsByParent[examId] || []);
           const declaredChunks = Number(targetEx && targetEx.chunkCount) || 0;
+          const ver = targetEx && targetEx.chunkVersion ? targetEx.chunkVersion : null;
           for (let i = 0; i < declaredChunks; i++) {
-            toDeleteSet.add(makeTopLevelChunkId(examId, i));
+            toDeleteSet.add(makeLegacyChunkId(examId, i));
+            if (ver) toDeleteSet.add(makeVersionedChunkId(examId, ver, i));
           }
           if (toDeleteSet.size > 0) {
             await Promise.all(
@@ -5417,12 +5548,8 @@
       e.preventDefault();
       const existingId = document.getElementById("edit-exam-id").value;
       const existingExam = existingId ? examsList.find(x => x.id === existingId) : null;
-      if (existingExam && existingExam.isChunked) {
-        await ensureExamQuestionsLoaded(existingExam);
-      }
 
-      const examObj = {
-        id: existingId || `exam-${Date.now()}`,
+      const metaFields = {
         title: document.getElementById("edit-exam-title").value.trim(),
         category: document.getElementById("edit-exam-category").value,
         field: document.getElementById("edit-exam-field").value.trim(),
@@ -5436,11 +5563,21 @@
         shuffleQuestions: document.getElementById("edit-exam-shuffle-q").checked,
         shuffleOptions: document.getElementById("edit-exam-shuffle-o").checked,
         allowFuriganaToggle: document.getElementById("edit-exam-furigana").checked,
-        showReviewAfterSubmit: document.getElementById("edit-exam-review").checked,
-        questions: existingExam ? (existingExam.questions || []) : []
+        showReviewAfterSubmit: document.getElementById("edit-exam-review").checked
       };
 
-      await saveExamToDB(examObj);
+      if (existingExam) {
+        // Edit paket yang sudah ada: HANYA update metadata, JANGAN sentuh soal atau chunk!
+        await saveExamMetadataToDB(existingExam.id, metaFields);
+      } else {
+        const examObj = {
+          id: `exam-${Date.now()}`,
+          ...metaFields,
+          questions: []
+        };
+        await saveExamToDB(examObj, null, { allowEmptyOverwrite: true });
+      }
+
       closeExamModal();
       renderAdminExams();
       populateExamSelects();
@@ -5617,6 +5754,7 @@
       const examId = document.getElementById("bank-exam-select").value;
       const ex = examsList.find(x => x.id === examId);
       if (!ex) return;
+      if (ex.isChunked) await ensureExamQuestionsLoaded(ex);
 
       const options = [];
       for (let i = 0; i < 4; i++) {
@@ -5677,8 +5815,9 @@
         cancelText: "Batal",
         danger: true,
         onConfirm: async () => {
+          if (ex.isChunked) await ensureExamQuestionsLoaded(ex);
           ex.questions.splice(idx, 1);
-          await saveExamToDB(ex);
+          await saveExamToDB(ex, null, { allowEmptyOverwrite: ex.questions.length === 0 });
           renderBankQuestions();
           renderAdminExams();
           showToast("Soal dihapus.", "info");
@@ -5848,7 +5987,9 @@
     async function saveInlineEditPembahasan(origIdx) {
       const examId = document.getElementById("pembahasan-exam-select")?.value;
       const ex = examsList.find(e => e.id === examId);
-      if (!ex || !ex.questions || !ex.questions[origIdx]) return;
+      if (!ex) return;
+      if (ex.isChunked) await ensureExamQuestionsLoaded(ex);
+      if (!ex.questions || !ex.questions[origIdx]) return;
       const ta = document.getElementById(`inline-exp-input-${origIdx}`);
       if (!ta) return;
 
@@ -7078,21 +7219,25 @@ ${JSON.stringify(payload)}`;
       }));
 
       const mode = document.getElementById("import-save-mode")?.value || "append";
+      const expectedExisting = Number(ex.questionCount) || 0;
       if (mode === "append" && ex.isChunked) {
         setAiImportProgress(true, "Memuat soal paket yang sudah ada sebelum menggabungkan...", 15);
         await ensureExamQuestionsLoaded(ex);
+        if (expectedExisting > 0 && (!ex.questions || ex.questions.length < expectedExisting)) {
+          setAiImportProgress(false);
+          showToast("Gagal memuat soal lama dari Cloud. Penyimpanan dibatalkan agar soal lama tidak hilang—coba lagi.", "error");
+          return;
+        }
       }
 
-      if (mode === "replace") {
-        ex.questions = cleanToSave;
-      } else {
-        if (!ex.questions) ex.questions = [];
-        ex.questions.push(...cleanToSave);
-      }
+      const nextQuestions = mode === "replace"
+        ? cleanToSave
+        : [...(Array.isArray(ex.questions) ? ex.questions : []), ...cleanToSave];
+      const examToSave = { ...ex, questions: nextQuestions };
 
       const count = cleanToSave.length;
       setAiImportProgress(true, `Menyimpan ${count} soal ke Cloud Firestore...`, 20);
-      const res = await saveExamToDB(ex, (done, total) => {
+      const res = await saveExamToDB(examToSave, (done, total) => {
         const pct = Math.round((done / Math.max(1, total)) * 75) + 20;
         setAiImportProgress(true, `Menyinkronkan paket bergambar ke Cloud (Bagian ${done}/${total})...`, pct);
       });
