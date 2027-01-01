@@ -529,7 +529,10 @@
     <main class="flex-1 flex items-center justify-center p-4">
       <div class="max-w-2xl w-full bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
         <div class="bg-[#d9edf7] border-b border-[#bce8f1] px-6 py-4">
-          <span id="confirm-category-badge" class="inline-block px-2.5 py-0.5 text-xs font-bold bg-[#5c822c] text-white rounded-full mb-1">SSW</span>
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span id="confirm-category-badge" class="inline-block px-2.5 py-0.5 text-xs font-bold bg-[#5c822c] text-white rounded-full">SSW</span>
+            <span id="confirm-cert-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 rounded-full">🏅 Sertifikat Kelulusan Aktif</span>
+          </div>
           <h2 id="confirm-exam-title" class="text-xl font-bold text-gray-900">Judul Paket Ujian</h2>
           <p id="confirm-student-info" class="text-sm text-sky-900 mt-1">Peserta: -</p>
         </div>
@@ -786,14 +789,14 @@
         </div>
         <div class="p-6 space-y-4">
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs sm:text-sm text-emerald-950">
-            <strong class="block mb-0.5">Jawaban Sesi 1 Telah Dikunci</strong>
+            <strong id="trans-prev-lock-title" class="block mb-0.5">Jawaban Sesi 1 Telah Dikunci</strong>
             <span id="trans-prev-summary">Anda telah menjawab 30 / 30 soal pada 学科試験.</span>
           </div>
 
           <div class="bg-[#d9edf7] border border-[#bce8f1] rounded-xl p-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-sky-900 uppercase">Sesi Berikutnya</span>
-              <span class="px-2 py-0.5 rounded-full bg-sky-700 text-white text-[10px] font-bold">Sesi 2 / 2</span>
+              <span id="trans-next-step-badge" class="px-2 py-0.5 rounded-full bg-sky-700 text-white text-[10px] font-bold">Sesi 2 / 2</span>
             </div>
             <h4 id="trans-next-name" class="text-xl font-extrabold text-gray-900 jp-text" style="line-height:1.3;">実技試験 (Pilihan Ganda)</h4>
             <div id="trans-next-meta" class="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
@@ -813,11 +816,11 @@
           </div>
 
           <p class="text-xs text-gray-500 text-center">
-            Timer dijeda sementara di layar ini. Klik tombol di bawah jika Anda siap memulai <strong>実技試験</strong>.
+            Timer dijeda sementara di layar ini. Klik tombol di bawah jika Anda siap memulai <strong id="trans-next-hint-name">sesi berikutnya</strong>.
           </p>
 
           <button type="button" onclick="proceedToNextSection()" class="w-full py-3 bg-[#5c822c] hover:bg-[#4e6f24] text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
-            <span>Mulai Sesi 2 (<span id="trans-next-btn-name">実技試験</span>)</span>
+            <span id="trans-next-btn-wrap">Mulai Sesi <span id="trans-next-btn-num">2</span> (<span id="trans-next-btn-name">実技試験</span>)</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -988,19 +991,55 @@
 
     <main class="flex-1 w-full px-4 sm:px-8 py-5 sm:py-6">
 
-      <!-- ===== ADMIN TAB 1: MANAJEMEN PAKET UJIAN & TOKEN ===== -->
-      <section id="admin-panel-exams" class="admin-panel space-y-5">
+      <!-- ===== ADMIN TAB 1: MANAJEMEN PAKET UJIAN & TOKEN (KATEGORI + MASTER-DETAIL LIST) ===== -->
+      <section id="admin-panel-exams" class="admin-panel space-y-4">
+        <!-- Header & Create Button -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-gray-800">Daftar Paket Ujian & Token Aktif</h2>
-            <p class="text-xs text-gray-500">Bagikan Token kepada siswa agar mereka dapat login serentak</p>
+            <h2 class="text-lg font-bold text-gray-800">Manajemen Paket Ujian &amp; Token</h2>
+            <p class="text-xs text-gray-500">Filter berdasarkan kategori (SSW, JFT-Basic, JLPT, Kosakata), lalu pilih paket pada daftar untuk melihat detail &amp; token.</p>
           </div>
           <button type="button" onclick="openExamModal()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-sm font-bold rounded-lg shadow flex items-center gap-1.5 transition">
             <i data-lucide="plus" class="w-4 h-4"></i> Buat Paket Ujian Baru
           </button>
         </div>
 
-        <div id="admin-exams-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <!-- Category Tabs (SSW sendiri, JFT sendiri, JLPT, Kosakata, Lainnya) + Search -->
+        <div class="bg-white p-3.5 rounded-xl shadow-sm border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div id="admin-exam-cat-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="admin-exam-search" oninput="renderAdminExams()" placeholder="Cari judul / token / bidang..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Master-Detail Layout: List Pilihan di Kiri (Tidak Menumpuk) + Detail Paket Terpilih di Kanan -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left: Compact Selectable Package List -->
+          <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div class="px-4 py-2.5 bg-gray-50 border-b flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-gray-700 uppercase tracking-wide flex items-center gap-1.5">
+                <i data-lucide="list-filter" class="w-3.5 h-3.5 text-[#5c822c]"></i> Pilihan Paket
+              </span>
+              <span id="admin-exams-list-count" class="text-[11px] font-bold text-[#4e6f24] bg-[#eef4e6] px-2 py-0.5 rounded-full">0 Paket</span>
+            </div>
+            <!-- Quick Dropdown (praktis di layar HP/tablet) -->
+            <div class="p-2.5 border-b bg-[#f9faf8] lg:hidden">
+              <select id="admin-exam-quick-select" onchange="selectAdminExam(this.value)" class="w-full px-3 py-2 border rounded-lg text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#5c822c]"></select>
+            </div>
+            <div id="admin-exams-list" class="divide-y divide-gray-100 max-h-[62vh] overflow-y-auto"></div>
+          </div>
+
+          <!-- Right: Selected Package Detail Panel -->
+          <div id="admin-exam-detail" class="lg:col-span-7 xl:col-span-8 bg-white rounded-xl shadow-sm border p-5 min-h-[340px]">
+            <div class="h-full flex flex-col items-center justify-center text-center py-14 text-gray-400 space-y-2">
+              <i data-lucide="folder-open" class="w-10 h-10 opacity-40"></i>
+              <p class="text-sm font-semibold text-gray-500">Pilih paket ujian di daftar sebelah kiri untuk menampilkan Token, Struktur Sesi, dan menu kelola.</p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ===== ADMIN TAB 2: BANK SOAL & EDITOR MANUAL ===== -->
@@ -1034,11 +1073,22 @@
             <div class="lg:col-span-3">
               <select id="pembahasan-filter" onchange="onPembahasanFilterChange()" class="w-full px-3 py-2 border rounded-lg text-xs sm:text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none">
                 <option value="all">Semua Soal</option>
-                <option value="gakka">Sesi 1: 学科試験 (○/×)</option>
-                <option value="jitsugi">Sesi 2: 実技試験 (Pilihan Ganda)</option>
-                <option value="has_exp">Ada Pembahasan</option>
-                <option value="no_exp">Belum Ada Pembahasan</option>
-                <option value="has_img">Soal Bergambar</option>
+                <optgroup label="Sesi SSW">
+                  <option value="gakka">SSW: 学科試験 (○/×)</option>
+                  <option value="jitsugi">SSW: 実技試験 (Pilihan Ganda)</option>
+                </optgroup>
+                <optgroup label="Sesi JFT-Basic (4 Sesi)">
+                  <option value="moji_goi">JFT: 文字・語彙 (Huruf &amp; Kosakata)</option>
+                  <option value="kaiwa_hyogen">JFT: 会話・表現 (Percakapan)</option>
+                  <option value="choukai">JFT: 聴解 (Listening / Audio-Video)</option>
+                  <option value="dokkai">JFT: 読解 (Membaca)</option>
+                </optgroup>
+                <optgroup label="Media &amp; Pembahasan">
+                  <option value="has_exp">Ada Pembahasan</option>
+                  <option value="no_exp">Belum Ada Pembahasan</option>
+                  <option value="has_img">Soal Bergambar</option>
+                  <option value="has_media">Soal Audio / Video</option>
+                </optgroup>
               </select>
             </div>
           </div>
@@ -1326,55 +1376,78 @@
         </div>
       </section>
 
-      <!-- ===== ADMIN TAB 4: MONITORING SISWA & REKAP NILAI (REAL-TIME) ===== -->
+      <!-- ===== ADMIN TAB 4: MONITORING SISWA & REKAP NILAI (REAL-TIME + LIVE ACTIVE + MAPPING) ===== -->
       <section id="admin-panel-monitor" class="admin-panel hidden space-y-4">
-        <!-- KPI Summary Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+        <!-- KPI Summary Cards (Enhanced) -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border shadow-sm flex items-center gap-3">
             <div class="w-10 h-10 rounded-lg bg-[#eef4e6] text-[#5c822c] flex items-center justify-center shrink-0">
               <i data-lucide="users" class="w-5 h-5"></i>
             </div>
-            <div>
-              <p class="text-xs text-gray-500">Total Sesi / Peserta</p>
+            <div class="min-w-0">
+              <p class="text-[11px] text-gray-500">Total Sesi / Peserta</p>
               <p id="kpi-total-students" class="text-xl font-extrabold text-gray-900">0</p>
-              <p id="kpi-unique-students" class="text-[11px] text-gray-500 font-medium">0 peserta unik</p>
+              <p id="kpi-unique-students" class="text-[11px] text-gray-500 font-medium truncate">0 peserta unik</p>
             </div>
           </div>
-          <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+
+          <button type="button" onclick="setMonitorViewMode('active')" class="text-left bg-white hover:bg-blue-50/50 p-3.5 rounded-xl border border-blue-200/80 shadow-sm flex items-center gap-3 transition" title="Klik untuk melihat hanya yang sedang dikerjakan">
+            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 relative">
               <i data-lucide="play-circle" class="w-5 h-5"></i>
+              <span id="kpi-active-pulse" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-blue-500 animate-ping"></span>
             </div>
-            <div>
-              <p class="text-xs text-gray-500">Sedang Ujian</p>
+            <div class="min-w-0">
+              <p class="text-[11px] text-blue-700 font-bold">Sedang Dikerjakan</p>
               <p id="kpi-active-students" class="text-xl font-extrabold text-blue-700">0</p>
+              <p class="text-[10px] text-blue-600/80 font-medium">Klik pantau live →</p>
             </div>
-          </div>
-          <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+          </button>
+
+          <div class="bg-white p-3.5 rounded-xl border shadow-sm flex items-center gap-3">
             <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <i data-lucide="trending-up" class="w-5 h-5"></i>
             </div>
-            <div>
-              <p class="text-xs text-gray-500">Rata-rata Skor</p>
-              <p id="kpi-avg-score" class="text-xl font-extrabold text-emerald-700">0</p>
+            <div class="min-w-0">
+              <p class="text-[11px] text-gray-500">Rata-rata Skor</p>
+              <p id="kpi-avg-score" class="text-xl font-extrabold text-emerald-700">0%</p>
+              <p id="kpi-best-avg" class="text-[11px] text-emerald-700/80 font-medium truncate">Terbaik: 0%</p>
             </div>
           </div>
-          <div class="bg-white p-4 rounded-xl border shadow-sm flex items-center gap-3">
+
+          <div class="bg-white p-3.5 rounded-xl border shadow-sm flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] text-gray-500">Tingkat Kelulusan</p>
+              <p id="kpi-pass-rate" class="text-xl font-extrabold text-amber-700">0%</p>
+              <p id="kpi-pass-count" class="text-[11px] text-gray-500 font-medium truncate">0 / 0 lulus</p>
+            </div>
+          </div>
+
+          <div class="col-span-2 lg:col-span-1 bg-white p-3.5 rounded-xl border shadow-sm flex items-center gap-3">
             <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
               <i data-lucide="shield-alert" class="w-5 h-5"></i>
             </div>
-            <div>
-              <p class="text-xs text-gray-500">Terdeteksi Curang</p>
+            <div class="min-w-0">
+              <p class="text-[11px] text-gray-500">Terdeteksi Curang</p>
               <p id="kpi-cheating-count" class="text-xl font-extrabold text-red-700">0</p>
+              <p class="text-[11px] text-gray-500 font-medium">Tab / Screenshot / AI</p>
             </div>
           </div>
         </div>
 
-        <!-- Toolbar Filter, Mode Tampilan (Riwayat vs Mapping Penilaian), Search & Export -->
+        <!-- Toolbar Mode Tampilan (Sedang Dikerjakan | Riwayat | Mapping Penilaian), Filter & Export -->
         <div class="bg-white p-4 rounded-xl shadow-sm border space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <!-- Switcher Mode Tampilan -->
-              <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden bg-gray-50 p-0.5">
+              <!-- Switcher 3 Mode Tampilan -->
+              <div class="inline-flex flex-wrap rounded-lg border border-gray-200 overflow-hidden bg-gray-50 p-0.5 gap-0.5">
+                <button type="button" id="monitor-mode-active" onclick="setMonitorViewMode('active')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-blue-700 hover:bg-blue-50 transition flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                  <span>Sedang Dikerjakan</span>
+                  <span id="monitor-active-tab-badge" class="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[10px] font-extrabold">0</span>
+                </button>
                 <button type="button" id="monitor-mode-list" onclick="setMonitorViewMode('list')" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5">
                   <i data-lucide="list" class="w-3.5 h-3.5"></i> Riwayat Pengerjaan
                 </button>
@@ -1393,16 +1466,30 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t">
-            <div class="sm:col-span-5 flex items-center gap-2">
+            <div class="sm:col-span-3 flex items-center gap-1.5">
+              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Kategori:</label>
+              <select id="monitor-filter-category" onchange="onMonitorCategoryChange()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+                <option value="ALL">Semua Kategori</option>
+                <option value="SSW">SSW (Tokutei Ginou)</option>
+                <option value="JFT-Basic">JFT-Basic</option>
+                <option value="JLPT">JLPT</option>
+                <option value="Kosakata">Kosakata / Latihan</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3 flex items-center gap-1.5">
               <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Paket:</label>
-              <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="flex-1 px-3 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+              <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
                 <option value="ALL">Semua Paket Ujian</option>
               </select>
             </div>
-            <div class="sm:col-span-4 flex items-center gap-2">
+            <div class="sm:col-span-3 flex items-center gap-1.5">
               <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Pengerjaan:</label>
-              <select id="monitor-filter-attempt" onchange="renderMonitorTable()" class="flex-1 px-3 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+              <select id="monitor-filter-attempt" onchange="renderMonitorTable()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
                 <option value="ALL">Semua Pengerjaan</option>
+                <option value="ACTIVE">Sedang Dikerjakan (Live)</option>
+                <option value="PASSED">Selesai — Lulus (合格)</option>
+                <option value="FAILED">Selesai — Belum Lulus</option>
                 <option value="1">Pengerjaan Ke-1 (Pertama)</option>
                 <option value="2">Pengerjaan Ke-2 (Kedua)</option>
                 <option value="3">Pengerjaan Ke-3 (Ketiga)</option>
@@ -1413,9 +1500,21 @@
             </div>
             <div class="sm:col-span-3 relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="monitor-search-student" oninput="renderMonitorTable()" placeholder="Cari nama / kelas..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
+              <input type="text" id="monitor-search-student" oninput="renderMonitorTable()" placeholder="Cari nama / kelas / token..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
             </div>
           </div>
+        </div>
+
+        <!-- VIEW 0: KHUSUS "SEDANG DIKERJAKAN" (LIVE ACTIVITY MONITOR) -->
+        <div id="monitor-active-view" class="hidden space-y-3">
+          <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-950">
+            <div class="flex items-center gap-2 font-bold">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping"></span>
+              <span>Pantauan Langsung: Hanya Menampilkan Ujian yang Sedang Berlangsung</span>
+            </div>
+            <span id="monitor-active-summary" class="font-bold text-blue-800">0 peserta sedang mengerjakan</span>
+          </div>
+          <div id="monitor-active-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </div>
 
         <!-- VIEW A: TABEL RIWAYAT PENGERJAAN (DENGAN BADGE KE-1, KE-2, KE-3, DST.) -->
@@ -1428,7 +1527,7 @@
                   <th class="px-4 py-3">Token / Paket</th>
                   <th class="px-4 py-3 text-center">Pengerjaan</th>
                   <th class="px-4 py-3">Status</th>
-                  <th class="px-4 py-3 text-center">Skor</th>
+                  <th class="px-4 py-3 text-center">Skor &amp; Sesi</th>
                   <th class="px-4 py-3 text-center">Pelanggaran</th>
                   <th class="px-4 py-3">Waktu</th>
                   <th class="px-4 py-3 text-right">Aksi</th>
@@ -1439,20 +1538,25 @@
           </div>
         </div>
 
-        <!-- VIEW B: MAPPING PENILAIAN HORIZONTAL (PER PESERTA: KE-1 | KE-2 | KE-3 | ... | RINGKASAN) -->
-        <div id="monitor-mapping-view" class="hidden bg-white rounded-xl shadow-sm border overflow-hidden">
-          <div class="px-4 py-2.5 bg-[#eef4e6]/70 border-b border-[#cde0b5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#3f5b1c]">
-            <span class="font-bold flex items-center gap-1.5">
-              <i data-lucide="table-2" class="w-4 h-4 text-[#5c822c]"></i>
-              Matriks Mapping Penilaian per Peserta (Pengerjaan Ke-1, Ke-2, Ke-3, dst.)
-            </span>
-            <span id="monitor-mapping-summary" class="font-semibold">0 baris peserta</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead id="monitor-mapping-thead" class="bg-gray-50 border-b text-gray-600 uppercase text-[11px]"></thead>
-              <tbody id="monitor-mapping-tbody" class="divide-y divide-gray-100"></tbody>
-            </table>
+        <!-- VIEW B: MAPPING PENILAIAN HORIZONTAL MATANG (ANALITIK + KE-1 | KE-2 | KE-3 | ... | RINGKASAN) -->
+        <div id="monitor-mapping-view" class="hidden space-y-3">
+          <!-- Mature Analytics Strip -->
+          <div id="monitor-mapping-analytics" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#eef4e6]/70 border-b border-[#cde0b5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#3f5b1c]">
+              <span class="font-bold flex items-center gap-1.5">
+                <i data-lucide="table-2" class="w-4 h-4 text-[#5c822c]"></i>
+                Matriks Mapping Penilaian per Peserta (Pengerjaan Ke-1, Ke-2, Ke-3, dst.)
+              </span>
+              <span id="monitor-mapping-summary" class="font-semibold">0 baris peserta</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead id="monitor-mapping-thead" class="bg-gray-50 border-b text-gray-600 uppercase text-[11px]"></thead>
+                <tbody id="monitor-mapping-tbody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -1723,13 +1827,34 @@
 
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
                 <div class="lg:col-span-9 space-y-3.5">
-                  <label class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-800 cursor-pointer">
-                    <input type="checkbox" id="set-cert-enabled" class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
-                    <span>
-                      <strong class="block text-gray-900">Terbitkan Sertifikat Otomatis (Hanya Bagi Peserta yang Lulus / 合格)</strong>
-                      <span class="text-xs text-gray-600">Peserta yang tidak memenuhi KKM tidak akan mendapatkan sertifikat.</span>
-                    </span>
-                  </label>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start bg-white/80 p-3.5 rounded-xl border border-amber-200/80">
+                    <div class="sm:col-span-6 space-y-1">
+                      <label class="block text-xs font-bold text-gray-800">Kontrol Penerbitan Sertifikat Kelulusan</label>
+                      <select id="set-cert-policy" onchange="updateSettingsCertPolicyUI()" class="w-full px-3 py-2 border rounded-lg text-xs sm:text-sm font-semibold bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
+                        <option value="package">Ikuti Pengaturan Per Paket / Sesi Uji (Rekomendasi)</option>
+                        <option value="always_on">Aktif Global (Semua Sesi Uji yang Lulus)</option>
+                        <option value="always_off">Nonaktif Global (Matikan Semua Sertifikat)</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-6 text-[11px] text-gray-600 leading-relaxed pt-0.5">
+                      <p id="set-cert-policy-desc">Hanya paket / sesi uji yang dicentang di bawah (atau di menu Paket &amp; Token) yang akan menerbitkan sertifikat kelulusan bagi peserta yang lulus (合格).</p>
+                    </div>
+                  </div>
+
+                  <!-- Kontrol Cepat Aktif / Nonaktif Sertifikat per Paket Ujian -->
+                  <div id="set-cert-packages-panel" class="bg-white/90 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="text-xs font-bold text-amber-950 block">Pilih Paket / Sesi Uji yang Menerbitkan Sertifikat:</span>
+                        <span class="text-[11px] text-gray-500">Centang hanya sesi simulasi resmi yang perlu sertifikat; biarkan kosong untuk latihan rutin / kuis kosakata.</span>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="setAllPackagesCertificate(true)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[11px] font-bold transition">Aktifkan Semua</button>
+                        <button type="button" onclick="setAllPackagesCertificate(false)" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 rounded-lg text-[11px] font-bold transition">Nonaktifkan Semua</button>
+                      </div>
+                    </div>
+                    <div id="settings-cert-packages-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+                  </div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
@@ -1823,9 +1948,12 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Kategori</label>
-            <select id="edit-exam-category" class="w-full px-3 py-2 border rounded-lg">
+            <select id="edit-exam-category" onchange="onExamCategoryModalChange()" class="w-full px-3 py-2 border rounded-lg">
               <option value="SSW">SSW (Tokutei Ginou)</option>
-              <option value="JFT-Basic">JFT-Basic A2</option>
+              <option value="JFT-Basic">JFT-Basic A2 (4 Sesi)</option>
+              <option value="JLPT">JLPT (N5–N1)</option>
+              <option value="Kosakata">Kosakata / Latihan Harian</option>
+              <option value="Lainnya">Lainnya</option>
             </select>
           </div>
           <div>
@@ -1855,8 +1983,8 @@
           <label class="flex items-start gap-2 cursor-pointer font-bold text-[#3f5b1c]">
             <input type="checkbox" id="edit-exam-autosplit" checked class="w-4 h-4 mt-0.5 accent-[#5c822c] shrink-0" />
             <span>
-              Pisah Otomatis 2 Sesi: 学科試験 (○/×) &amp; 実技試験 (Pilihan Ganda)
-              <span class="block font-normal text-[11px] text-gray-600 mt-0.5">Penilaian terpisah per sesi (maks 100%). Jika paket hanya berisi 1 tipe soal, otomatis menjadi 1 sesi sesuai tipenya.</span>
+              Deteksi &amp; Pisah Sesi Otomatis Sesuai Tipe Soal
+              <span id="edit-exam-autosplit-hint" class="block font-normal text-[11px] text-gray-600 mt-0.5">SSW: otomatis 2 sesi (学科試験 ○/× &amp; 実技試験 PG) · JFT-Basic: otomatis hingga 4 sesi (文字・語彙, 会話・表現, 聴解, 読解). Penilaian terpisah per sesi (maks 100%).</span>
             </span>
           </label>
           <div class="grid grid-cols-2 gap-3 pt-1">
@@ -1877,6 +2005,7 @@
           <label class="flex items-center gap-2"><input type="checkbox" id="edit-exam-shuffle-o" class="accent-[#5c822c]" /> Acak Opsi Jawaban</label>
           <label class="flex items-center gap-2"><input type="checkbox" id="edit-exam-furigana" checked class="accent-[#5c822c]" /> Izinkan Toggle Furigana</label>
           <label class="flex items-center gap-2 col-span-2"><input type="checkbox" id="edit-exam-review" checked class="accent-[#5c822c]" /> Tampilkan Pembahasan Setelah Selesai</label>
+          <label class="flex items-center gap-2 col-span-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-semibold text-amber-950 cursor-pointer"><input type="checkbox" id="edit-exam-cert" class="accent-[#5c822c]" /> 🏅 Terbitkan Sertifikat Kelulusan (Khusus Peserta Lulus)</label>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t">
           <button type="button" onclick="closeExamModal()" class="px-4 py-2 bg-gray-100 rounded-lg font-semibold text-gray-700">Batal</button>
@@ -1914,17 +2043,54 @@
           </div>
         </div>
 
-        <!-- Media Upload / URL -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Gambar Soal (Upload / URL)</label>
-            <input type="file" id="edit-q-img-file" accept="image/*" onchange="handleImageUpload(event)" class="block w-full text-xs mb-1.5" />
-            <input type="text" id="edit-q-img-url" placeholder="Atau tempel URL gambar..." class="w-full px-2.5 py-1.5 border rounded-lg text-xs" />
+        <!-- Teks Bacaan / Stimulus Dokkai / Dialog (Opsional) -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Teks Bacaan / Pengumuman / Stimulus (Opsional — untuk 読解 / 会話)</label>
+          <textarea id="edit-q-passage" rows="2" placeholder="Opsional: Tempel artikel pendek, email, memo, atau pengumuman (mendukung furigana 漢字(かんじ))..." class="w-full px-3 py-2 border rounded-lg text-xs leading-relaxed"></textarea>
+        </div>
+
+        <!-- Media Multi-Format: Gambar, Audio (Upload/URL/Drive), Video (YouTube/Drive/MP4) -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <span class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+              <i data-lucide="clapperboard" class="w-4 h-4 text-[#5c822c]"></i> Media Soal (Gambar · Audio 聴解 · Video)
+            </span>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <label class="font-semibold text-gray-600">Batas Putar Audio/Video:</label>
+              <select id="edit-q-play-limit" class="px-2 py-1 border rounded-lg bg-white text-[11px] font-bold outline-none">
+                <option value="0">Bebas Putar</option>
+                <option value="1">Maks 1x Putar</option>
+                <option value="2">Maks 2x Putar (Standar JFT)</option>
+                <option value="3">Maks 3x Putar</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Audio URL (Opsional, untuk Choukai JFT)</label>
-            <input type="text" id="edit-q-audio-url" placeholder="https://.../audio.mp3" class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-6" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- 1. Gambar -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-gray-700">1. Gambar (Upload / URL)</label>
+              <input type="file" id="edit-q-img-file" accept="image/*" onchange="handleImageUpload(event)" class="block w-full text-[11px]" />
+              <input type="text" id="edit-q-img-url" oninput="updateMediaEditorPreview()" placeholder="URL gambar / data URL..." class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white" />
+            </div>
+
+            <!-- 2. Audio (Choukai) -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-gray-700">2. Audio 聴解 (Upload MP3 / URL / Drive)</label>
+              <input type="file" id="edit-q-audio-file" accept="audio/*" onchange="handleAudioUpload(event)" class="block w-full text-[11px]" />
+              <input type="text" id="edit-q-audio-url" oninput="updateMediaEditorPreview()" placeholder="https://.../audio.mp3 atau link Drive" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white" />
+            </div>
+
+            <!-- 3. Video (YouTube / Drive / MP4) -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-gray-700">3. Video (YouTube / Drive / MP4)</label>
+              <input type="file" id="edit-q-video-file" accept="video/mp4,video/webm" onchange="handleVideoUpload(event)" class="block w-full text-[11px]" />
+              <input type="text" id="edit-q-video-url" oninput="updateMediaEditorPreview()" placeholder="Link YouTube / Google Drive / .mp4" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white" />
+            </div>
           </div>
+
+          <!-- Live Media Preview inside Editor -->
+          <div id="edit-q-media-preview" class="hidden pt-2 border-t flex flex-wrap items-center justify-center gap-3"></div>
         </div>
 
         <!-- Options -->
@@ -1952,9 +2118,17 @@
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1">Sesi Ujian</label>
               <select id="edit-q-section" class="w-full px-2.5 py-2 border rounded-lg text-xs font-semibold">
-                <option value="auto">Otomatis (○/× → 学科, PG → 実技)</option>
-                <option value="gakka">学科試験 (Benar/Salah)</option>
-                <option value="jitsugi">実技試験 (Pilihan Ganda)</option>
+                <option value="auto">Otomatis (Deteksi Cerdas)</option>
+                <optgroup label="Sesi SSW (2 Sesi)">
+                  <option value="gakka">学科試験 (Benar / Salah ○・×)</option>
+                  <option value="jitsugi">実技試験 (Pilihan Ganda)</option>
+                </optgroup>
+                <optgroup label="Sesi JFT-Basic (4 Sesi)">
+                  <option value="moji_goi">文字・語彙 (Huruf &amp; Kosakata)</option>
+                  <option value="kaiwa_hyogen">会話・表現 (Percakapan &amp; Ungkapan)</option>
+                  <option value="choukai">聴解 (Mendengarkan / Audio-Video)</option>
+                  <option value="dokkai">読解 (Membaca / Pemahaman Teks)</option>
+                </optgroup>
               </select>
             </div>
           </div>
@@ -2079,6 +2253,7 @@
       proctorAction: "warn_only",
       captureViolationSnapshot: true,
       certEnabled: true,
+      certPolicy: "package",
       certTheme: "classic_jp",
       certInkanText: "ユスフ",
       certInkanColor: "auto",
@@ -2100,6 +2275,7 @@
         shuffleOptions: false,
         allowFuriganaToggle: true,
         showReviewAfterSubmit: true,
+        issueCertificate: true,
         questions: [
           {
             instruction: "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
@@ -2186,6 +2362,7 @@
         shuffleOptions: false,
         allowFuriganaToggle: true,
         showReviewAfterSubmit: true,
+        issueCertificate: true,
         questions: [
           {
             instruction: "（　　）に入(はい)る 正(ただ)しい言葉(ことば)を 1つ選(えら)んでください。",
@@ -2770,13 +2947,22 @@
 
     function computeExamQuestionStats(examObj) {
       const qs = Array.isArray(examObj && examObj.questions) ? examObj.questions : [];
-      let gakkaCount = 0;
-      let jitsugiCount = 0;
+      const sectionCounts = {};
+      let imgCount = 0, audioCount = 0, videoCount = 0;
       qs.forEach(q => {
-        if (detectQuestionSection(q) === "gakka") gakkaCount++;
-        else jitsugiCount++;
+        const sec = detectQuestionSection(q, examObj);
+        sectionCounts[sec] = (sectionCounts[sec] || 0) + 1;
+        if (q.imageSvg || q.imageUrl) imgCount++;
+        if (q.audioUrl) audioCount++;
+        if (q.videoUrl) videoCount++;
       });
-      return { questionCount: qs.length, gakkaCount, jitsugiCount };
+      return {
+        questionCount: qs.length,
+        gakkaCount: sectionCounts.gakka || 0,
+        jitsugiCount: sectionCounts.jitsugi || 0,
+        sectionCounts,
+        mediaCounts: { img: imgCount, audio: audioCount, video: videoCount }
+      };
     }
 
     function makeLegacyChunkId(examId, index) {
@@ -3041,6 +3227,9 @@
             if (!document.getElementById("admin-panel-pembahasan").classList.contains("hidden")) {
               renderPembahasanPanel();
             }
+            if (!document.getElementById("admin-panel-settings").classList.contains("hidden")) {
+              renderSettingsCertPackagesList();
+            }
           }
         }
       }, handleSnapshotError));
@@ -3106,6 +3295,8 @@
         questionCount: stats.questionCount,
         gakkaCount: stats.gakkaCount,
         jitsugiCount: stats.jitsugiCount,
+        sectionCounts: stats.sectionCounts,
+        mediaCounts: stats.mediaCounts,
         updatedAt
       };
       delete fullLocalObj._localStripped;
@@ -3352,13 +3543,16 @@
         document.getElementById("set-ai-sensitivity").value = appSettings.proctorSensitivity || "medium";
         document.getElementById("set-ai-action").value = appSettings.proctorAction || "warn_only";
         document.getElementById("set-capture-snapshot").checked = appSettings.captureViolationSnapshot !== false;
-        document.getElementById("set-cert-enabled").checked = appSettings.certEnabled !== false;
+        const policySel = document.getElementById("set-cert-policy");
+        if (policySel) policySel.value = getEffectiveCertPolicy();
         document.getElementById("set-cert-inkan").value = appSettings.certInkanText || "ユスフ";
         document.getElementById("set-cert-theme").value = appSettings.certTheme || "classic_jp";
         document.getElementById("set-cert-stamp-color").value = appSettings.certInkanColor || "auto";
         document.getElementById("set-cert-signer").value = appSettings.certSignerName || "Yusuf (ユスフ)";
         document.getElementById("set-cert-title").value = appSettings.certSignerTitle || "指導責任者 · Pengajar Utama Nara Academy";
         updateProctorSettingsUI();
+        updateSettingsCertPolicyUI();
+        renderSettingsCertPackagesList();
         updateSettingsInkanPreview();
       }
     }
@@ -3444,7 +3638,164 @@
       showView("view-login");
     }
 
-    // ==================== DETEKSI OTOMATIS 2 SESI (学科試験 ○/× & 実技試験 PG) ====================
+    // ==================== MULTI-MEDIA ENGINE (GAMBAR, AUDIO, VIDEO YOUTUBE/DRIVE/MP4, PASSAGE) ====================
+    function parseVideoSource(rawUrl) {
+      const url = String(rawUrl || "").trim();
+      if (!url) return null;
+      if (url.startsWith("data:video")) return { kind: "html5", src: url };
+      const ytM = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytM) {
+        return { kind: "iframe", provider: "YouTube", src: `https://www.youtube.com/embed/${ytM[1]}?rel=0&modestbranding=1` };
+      }
+      const gdM = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+      if (gdM) {
+        return { kind: "iframe", provider: "Google Drive", src: `https://drive.google.com/file/d/${gdM[1]}/preview` };
+      }
+      const vmM = url.match(/vimeo\.com\/(\d+)/);
+      if (vmM) {
+        return { kind: "iframe", provider: "Vimeo", src: `https://player.vimeo.com/video/${vmM[1]}` };
+      }
+      return { kind: "html5", src: url };
+    }
+
+    function parseAudioSource(rawUrl) {
+      const url = String(rawUrl || "").trim();
+      if (!url) return null;
+      if (url.startsWith("data:audio")) return { kind: "audio", src: url };
+      const gdM = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+      if (gdM) {
+        return { kind: "iframe", provider: "Google Drive Audio", src: `https://drive.google.com/file/d/${gdM[1]}/preview` };
+      }
+      return { kind: "audio", src: url };
+    }
+
+    function buildQuestionMediaHtml(q, labelPrefix = "Gambar Soal", compact = false) {
+      if (!q) return "";
+      let out = "";
+      if (q.passage && String(q.passage).trim()) {
+        out += `<div class="w-full bg-[#fafaf7] border border-gray-300 rounded-xl p-3.5 sm:p-4 text-xs sm:text-sm text-gray-800 jp-text whitespace-pre-line shadow-inner leading-relaxed">${parseFurigana(q.passage)}</div>`;
+      }
+      if (q.imageSvg) {
+        out += `<div class="py-1.5 flex justify-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, '${escapeHtml(labelPrefix)}')" title="Klik untuk memperbesar">${q.imageSvg}</div>`;
+      } else if (q.imageUrl) {
+        const mh = compact ? "max-h-36" : "max-h-60";
+        out += `<div class="py-1.5 flex flex-col items-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, '${escapeHtml(labelPrefix)}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="${escapeHtml(labelPrefix)}" class="${mh} rounded-lg border border-gray-300 hover:border-[#5c822c] bg-white p-1 object-contain shadow-sm transition" /><span class="text-[10px] text-[#4e6f24] font-semibold mt-1">Ketuk gambar untuk memperbesar</span></div>`;
+      }
+      if (q.audioUrl) {
+        const aud = parseAudioSource(q.audioUrl);
+        if (aud) {
+          if (aud.kind === "iframe") {
+            out += `<div class="w-full max-w-lg mx-auto py-1"><iframe src="${escapeHtml(aud.src)}" class="w-full h-16 rounded-lg border border-gray-300 bg-white" allow="autoplay"></iframe></div>`;
+          } else {
+            out += `<div class="w-full max-w-lg mx-auto py-1 flex items-center gap-2 bg-purple-50/70 border border-purple-200 rounded-xl px-3 py-2"><span class="text-[11px] font-bold text-purple-800 shrink-0">🔊 聴解</span><audio controls controlsList="nodownload" src="${escapeHtml(aud.src)}" class="w-full h-9"></audio></div>`;
+          }
+        }
+      }
+      if (q.videoUrl) {
+        const vid = parseVideoSource(q.videoUrl);
+        if (vid) {
+          const mw = compact ? "max-w-sm" : "max-w-xl";
+          if (vid.kind === "iframe") {
+            out += `<div class="w-full ${mw} mx-auto py-1"><div class="relative w-full aspect-video rounded-xl overflow-hidden border border-gray-300 shadow-sm bg-black"><iframe src="${escapeHtml(vid.src)}" class="absolute inset-0 w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>`;
+          } else {
+            out += `<div class="w-full ${mw} mx-auto py-1"><video controls controlsList="nodownload" playsinline src="${escapeHtml(vid.src)}" class="w-full max-h-72 rounded-xl border border-gray-300 shadow-sm bg-black"></video></div>`;
+          }
+        }
+      }
+      return out;
+    }
+
+    // ==================== DETEKSI OTOMATIS MULTI-SESI (SSW 2 SESI & JFT-BASIC 4 SESI) ====================
+    const SECTION_REGISTRY = {
+      gakka: {
+        key: "gakka",
+        name: "学科試験",
+        shortName: "学科",
+        label: "学科試験 (Benar / Salah ○・×)",
+        shortLabel: "学科試験 (○/×)",
+        desc: "Benar / Salah (○・×)",
+        badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        headerPillClass: "bg-amber-300 text-amber-950",
+        borderClass: "border-emerald-300",
+        textAccent: "text-emerald-700"
+      },
+      jitsugi: {
+        key: "jitsugi",
+        name: "実技試験",
+        shortName: "実技",
+        label: "実技試験 (Pilihan Ganda)",
+        shortLabel: "実技試験 (PG)",
+        desc: "Pilihan Ganda",
+        badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300",
+        headerPillClass: "bg-sky-200 text-sky-950",
+        borderClass: "border-indigo-300",
+        textAccent: "text-indigo-700"
+      },
+      moji_goi: {
+        key: "moji_goi",
+        name: "文字・語彙",
+        shortName: "語彙",
+        label: "文字・語彙 (Huruf & Kosakata)",
+        shortLabel: "文字・語彙",
+        desc: "Huruf & Kosakata",
+        badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        headerPillClass: "bg-emerald-200 text-emerald-950",
+        borderClass: "border-emerald-300",
+        textAccent: "text-emerald-700"
+      },
+      kaiwa_hyogen: {
+        key: "kaiwa_hyogen",
+        name: "会話・表現",
+        shortName: "会話",
+        label: "会話・表現 (Percakapan & Ungkapan)",
+        shortLabel: "会話・表現",
+        desc: "Percakapan & Ungkapan",
+        badgeClass: "bg-sky-100 text-sky-900 border-sky-300",
+        headerPillClass: "bg-sky-200 text-sky-950",
+        borderClass: "border-sky-300",
+        textAccent: "text-sky-700"
+      },
+      choukai: {
+        key: "choukai",
+        name: "聴解",
+        shortName: "聴解",
+        label: "聴解 (Mendengarkan / Audio-Video)",
+        shortLabel: "聴解 (Audio/Video)",
+        desc: "Listening · Audio / Video",
+        badgeClass: "bg-purple-100 text-purple-900 border-purple-300",
+        headerPillClass: "bg-purple-200 text-purple-950",
+        borderClass: "border-purple-300",
+        textAccent: "text-purple-700"
+      },
+      dokkai: {
+        key: "dokkai",
+        name: "読解",
+        shortName: "読解",
+        label: "読解 (Pemahaman Bacaan)",
+        shortLabel: "読解 (Bacaan)",
+        desc: "Pemahaman Bacaan",
+        badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
+        headerPillClass: "bg-amber-200 text-amber-950",
+        borderClass: "border-amber-300",
+        textAccent: "text-amber-700"
+      }
+    };
+
+    const SECTION_DISPLAY_ORDER = ["gakka", "jitsugi", "moji_goi", "kaiwa_hyogen", "choukai", "dokkai"];
+
+    function normalizeSectionKey(raw) {
+      const s = String(raw || "").trim().toLowerCase();
+      if (!s || s === "auto") return "";
+      if (SECTION_REGISTRY[s]) return s;
+      if (/学科|gakka|benar.*salah|true.*false|○.*×/.test(s)) return "gakka";
+      if (/実技|jitsugi|praktik|pilihan\s*ganda/.test(s)) return "jitsugi";
+      if (/文字|語彙|moji|goi|kosakata|kanji|script.*vocab/.test(s)) return "moji_goi";
+      if (/会話|表現|kaiwa|hyogen|hyougen|percakapan|conversation|expression/.test(s)) return "kaiwa_hyogen";
+      if (/聴解|choukai|chokai|listening|mendengarkan|audio|音声/.test(s)) return "choukai";
+      if (/読解|dokkai|reading|membaca|bacaan/.test(s)) return "dokkai";
+      return "";
+    }
+
     function isTrueFalseOptions(options) {
       if (!Array.isArray(options) || options.length !== 2) return false;
       const cleanOpt = (o) => {
@@ -3462,88 +3813,132 @@
       return (trueRe.test(a) && falseRe.test(b)) || (falseRe.test(a) && trueRe.test(b));
     }
 
-    function detectQuestionSection(q) {
+    function isJftContext(examOrCategory) {
+      if (!examOrCategory) return false;
+      if (typeof examOrCategory === "string") return /jft/i.test(examOrCategory);
+      return /jft/i.test(`${examOrCategory.category || ""} ${examOrCategory.title || ""} ${examOrCategory.token || ""}`);
+    }
+
+    function detectQuestionSection(q, examOrCategory = null) {
       if (!q) return "jitsugi";
-      if (q.section === "gakka" || q.section === "jitsugi") return q.section;
+      const explicit = normalizeSectionKey(q.section);
+      if (explicit) return explicit;
+
+      const inst = String(q.instruction || "");
+      const qTxt = String(q.question || "");
+      const pass = String(q.passage || "");
+      const combined = `${inst} ${qTxt}`;
+      const hasAudioOrVideo = !!(q.audioUrl || q.videoUrl);
+      const jftMode = isJftContext(examOrCategory);
+
+      if (hasAudioOrVideo || /聴解|音声を聞|会話.*聞|聞(い|\(い\))て|listening|audio/i.test(combined)) {
+        return "choukai";
+      }
+
+      if (jftMode) {
+        if (/会話|表現|やりとり|A\s*[：:]\s*「|B\s*[：:]\s*「|男\s*[：:]|女\s*[：:]|店員\s*[：:]|客\s*[：:]/i.test(combined) ||
+            (/(?:^|\s)[AB]\s*[：:]/.test(qTxt) && /「.*」/.test(qTxt))) {
+          return "kaiwa_hyogen";
+        }
+        if (pass.trim().length > 0 ||
+            /読解|文章.*読|お知(ら|\(ら\))せ|メール|メモ|掲示|チラシ|ポスター|手紙|案内|質問\s*[：:]/i.test(combined) ||
+            qTxt.replace(/[\(（][\u3040-\u309F\u30A0-\u30FF]+[\)）]/g, "").length > 95) {
+          return "dokkai";
+        }
+        return "moji_goi";
+      }
+
+      if (pass.trim().length > 0 || /読解|文章.*読/.test(inst)) return "dokkai";
+      if (/会話.*読|会話・表現/.test(inst)) return "kaiwa_hyogen";
+      if (/下線.*漢字|読み方|文字・語彙/.test(inst)) return "moji_goi";
+
       return isTrueFalseOptions(q.options) ? "gakka" : "jitsugi";
     }
 
     function getSectionMeta(sectionKey) {
-      if (sectionKey === "gakka") {
-        return {
-          key: "gakka",
-          name: "学科試験",
-          label: "学科試験 (Benar / Salah ○・×)",
-          shortLabel: "学科試験 (○/×)",
-          badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300"
-        };
-      }
-      return {
-        key: "jitsugi",
-        name: "実技試験",
-        label: "実技試験 (Pilihan Ganda)",
-        shortLabel: "実技試験 (PG)",
-        badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300"
+      return SECTION_REGISTRY[sectionKey] || {
+        key: sectionKey || "jitsugi",
+        name: sectionKey || "実技試験",
+        shortName: sectionKey || "実技",
+        label: sectionKey || "実技試験 (Pilihan Ganda)",
+        shortLabel: sectionKey || "実技試験",
+        desc: "Ujian CBT",
+        badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300",
+        headerPillClass: "bg-sky-200 text-sky-950",
+        borderClass: "border-indigo-300",
+        textAccent: "text-indigo-700"
       };
     }
 
-    function getSectionBadgeHtml(q) {
-      const sec = detectQuestionSection(q);
+    function getSectionBadgeHtml(q, examOrCategory = null) {
+      const sec = detectQuestionSection(q, examOrCategory);
       const meta = getSectionMeta(sec);
-      return `<span class="px-2 py-0.5 rounded border text-[10px] font-bold jp-text ${meta.badgeClass}" style="line-height:1.3;">${meta.shortLabel}</span>`;
+      return `<span class="px-2 py-0.5 rounded border text-[10px] font-bold jp-text ${meta.badgeClass}" style="line-height:1.3;">${escapeHtml(meta.shortLabel)}</span>`;
     }
 
     function getExamSectionsConfig(exam) {
       const allQs = Array.isArray(exam && exam.questions) ? exam.questions : [];
-      const kkmGakka = Number(exam && exam.kkmGakka) || Number(exam && exam.kkm) || 65;
-      const kkmJitsugi = Number(exam && exam.kkmJitsugi) || Number(exam && exam.kkm) || 65;
+      const baseKkm = Number(exam && exam.kkm) || 65;
+      const kkmGakka = Number(exam && exam.kkmGakka) || baseKkm;
+      const kkmJitsugi = Number(exam && exam.kkmJitsugi) || baseKkm;
       const autoSplit = !exam || exam.autoSplitSessions !== false;
 
-      const gakkaQs = [];
-      const jitsugiQs = [];
+      const buckets = {};
       allQs.forEach((q, idx) => {
-        const sec = detectQuestionSection(q);
+        const sec = detectQuestionSection(q, exam);
         const item = { ...q, origIndex: idx, _detectedSection: sec };
-        if (sec === "gakka") gakkaQs.push(item);
-        else jitsugiQs.push(item);
+        if (!buckets[sec]) buckets[sec] = [];
+        buckets[sec].push(item);
       });
+
+      const gakkaCount = (buckets.gakka || []).length;
+      const jitsugiCount = (buckets.jitsugi || []).length;
+      const sectionCounts = {};
+      Object.keys(buckets).forEach(k => { sectionCounts[k] = buckets[k].length; });
 
       if (!autoSplit) {
         return {
           isMultiSession: false,
-          gakkaCount: gakkaQs.length,
-          jitsugiCount: jitsugiQs.length,
+          gakkaCount,
+          jitsugiCount,
+          sectionCounts,
           sections: [{
             key: "all",
             name: (exam && exam.title) ? exam.title : "Ujian CBT",
+            shortName: "CBT",
             label: "Ujian Gabungan",
             shortLabel: "Ujian CBT",
-            kkm: Number(exam && exam.kkm) || 65,
-            questions: allQs.map((q, idx) => ({ ...q, origIndex: idx, _detectedSection: detectQuestionSection(q) }))
+            desc: "Gabungan Seluruh Soal",
+            badgeClass: "bg-[#eef4e6] text-[#4e6f24] border-[#cde0b5]",
+            headerPillClass: "bg-amber-300 text-amber-950",
+            borderClass: "border-[#5c822c]/40",
+            textAccent: "text-[#4e6f24]",
+            kkm: baseKkm,
+            questions: allQs.map((q, idx) => ({ ...q, origIndex: idx, _detectedSection: detectQuestionSection(q, exam) }))
           }]
         };
       }
 
-      const sections = [];
-      if (gakkaQs.length > 0) {
-        sections.push({
-          ...getSectionMeta("gakka"),
-          kkm: kkmGakka,
-          questions: gakkaQs
-        });
-      }
-      if (jitsugiQs.length > 0) {
-        sections.push({
-          ...getSectionMeta("jitsugi"),
-          kkm: kkmJitsugi,
-          questions: jitsugiQs
-        });
-      }
+      const orderedKeys = [
+        ...SECTION_DISPLAY_ORDER.filter(k => buckets[k] && buckets[k].length > 0),
+        ...Object.keys(buckets).filter(k => !SECTION_DISPLAY_ORDER.includes(k) && buckets[k].length > 0)
+      ];
+
+      const sections = orderedKeys.map(k => {
+        const meta = getSectionMeta(k);
+        const kkmVal = k === "gakka" ? kkmGakka : (k === "jitsugi" ? kkmJitsugi : baseKkm);
+        return {
+          ...meta,
+          kkm: kkmVal,
+          questions: buckets[k]
+        };
+      });
 
       return {
         isMultiSession: sections.length >= 2,
-        gakkaCount: gakkaQs.length,
-        jitsugiCount: jitsugiQs.length,
+        gakkaCount,
+        jitsugiCount,
+        sectionCounts,
         sections
       };
     }
@@ -3592,6 +3987,8 @@
 
       // Populate Confirm Screen
       document.getElementById("confirm-category-badge").textContent = `${foundExam.category} · ${foundExam.field || ''}`;
+      const confirmCertBadge = document.getElementById("confirm-cert-badge");
+      if (confirmCertBadge) confirmCertBadge.classList.toggle("hidden", !canExamIssueCertificate(foundExam));
       document.getElementById("confirm-exam-title").textContent = foundExam.title;
       document.getElementById("confirm-student-info").textContent = `Peserta: ${name} (${studentId}) · Token: ${foundExam.token}`;
       const secCfg = getExamSectionsConfig(foundExam);
@@ -3608,21 +4005,22 @@
       const sessNote = document.getElementById("confirm-sessions-note");
       if (sessBox && sessList && secCfg.sections.length > 0) {
         sessBox.classList.remove("hidden");
+        const nSec = secCfg.sections.length;
         if (secCfg.isMultiSession) {
-          sessTitle.textContent = "Struktur Ujian 2 Sesi (Penilaian Terpisah)";
+          sessTitle.textContent = `Struktur Ujian ${nSec} Sesi (Terdeteksi Otomatis)`;
           sessList.className = "grid grid-cols-1 sm:grid-cols-2 gap-2.5";
-          sessNote.innerHTML = `Ujian berjalan dalam <strong>2 sesi berurutan</strong>. Penilaian setiap sesi dihitung tersendiri (maksimal <strong>100%</strong>). Peserta dinyatakan <strong>LULUS (総合合格)</strong> jika mencapai nilai minimal pada <strong>kedua sesi</strong>.`;
+          sessNote.innerHTML = `Ujian berjalan dalam <strong>${nSec} sesi berurutan</strong>. Penilaian setiap sesi dihitung tersendiri (maksimal <strong>100%</strong>). Peserta dinyatakan <strong>LULUS (総合合格)</strong> jika mencapai nilai minimal pada <strong>seluruh sesi</strong>.`;
         } else {
           sessTitle.textContent = `Format Sesi Otomatis: ${secCfg.sections[0].name}`;
           sessList.className = "grid grid-cols-1 gap-2.5";
           sessNote.innerHTML = `Paket soal ini terdiri dari 1 sesi (<strong>${escapeHtml(secCfg.sections[0].label)}</strong>) dengan nilai maksimal <strong>100%</strong> dan minimal lulus <strong>${secCfg.sections[0].kkm}%</strong>.`;
         }
         sessList.innerHTML = secCfg.sections.map((s, si) => `
-          <div class="bg-white rounded-lg border ${s.key === 'gakka' ? 'border-emerald-300' : 'border-indigo-300'} p-3 flex items-center justify-between gap-2">
+          <div class="bg-white rounded-lg border ${s.borderClass || 'border-emerald-300'} p-3 flex items-center justify-between gap-2">
             <div>
-              <div class="text-[10px] font-bold uppercase ${s.key === 'gakka' ? 'text-emerald-700' : 'text-indigo-700'}">Sesi ${si + 1}</div>
+              <div class="text-[10px] font-bold uppercase ${s.textAccent || 'text-emerald-700'}">Sesi ${si + 1}</div>
               <div class="font-extrabold text-sm text-gray-900 jp-text" style="line-height:1.3;">${escapeHtml(s.name)}</div>
-              <div class="text-[11px] text-gray-500">${s.key === 'gakka' ? 'Benar / Salah (○・×)' : 'Pilihan Ganda'}</div>
+              <div class="text-[11px] text-gray-500">${escapeHtml(s.desc || s.shortLabel || '')}</div>
             </div>
             <div class="text-right shrink-0">
               <div class="font-extrabold text-sm text-[#4e6f24]">${s.questions.length} Soal</div>
@@ -3713,9 +4111,7 @@
         badge.textContent = isMulti
           ? `Sesi ${currentSectionIdx + 1}/${activeExamSections.length} · ${sec.name}`
           : sec.name;
-        badge.className = `px-2.5 py-1 rounded-md text-xs font-extrabold shadow-sm shrink-0 jp-text ${
-          sec.key === "gakka" ? "bg-amber-300 text-amber-950" : "bg-sky-200 text-sky-950"
-        }`;
+        badge.className = `px-2.5 py-1 rounded-md text-xs font-extrabold shadow-sm shrink-0 jp-text ${sec.headerPillClass || "bg-amber-300 text-amber-950"}`;
       }
 
       // Sidebar session tracker card
@@ -3795,6 +4191,8 @@
 
       currentSectionIdx = 0;
       isTransitioningSection = false;
+      examMediaPlayTracker = {};
+      lastLiveProgressSyncTime = Date.now();
       activeQuestions = activeExamSections[0].questions;
       studentAnswers = activeExamSections[0].answers;
       flaggedQuestions = activeExamSections[0].flagged;
@@ -3823,9 +4221,13 @@
         examCategory: pendingExam.category || "SSW",
         examField: pendingExam.field || "",
         kkm: Number(pendingExam.kkm) || 65,
+        certificateAllowed: canExamIssueCertificate(pendingExam),
         token: pendingExam.token,
         isMultiSession: activeExamSections.length >= 2,
+        totalSections: activeExamSections.length,
+        currentSessionIdx: 0,
         currentSessionName: activeExamSections[0].name,
+        answeredCount: 0,
         status: "Mengerjakan",
         submitType: "-",
         score: 0,
@@ -3910,12 +4312,22 @@
       const m = Math.floor(Math.max(0, remainingSeconds) / 60);
       const s = Math.max(0, remainingSeconds) % 60;
 
+      const totalSecs = activeExamSections.length;
+      const nextNum = currentSectionIdx + 2;
       document.getElementById("trans-header-title").textContent = `Sesi ${currentSectionIdx + 1} (${prevSec.name}) Selesai!`;
+      const lockTitle = document.getElementById("trans-prev-lock-title");
+      if (lockTitle) lockTitle.textContent = `Jawaban Sesi ${currentSectionIdx + 1} (${prevSec.name}) Telah Dikunci`;
       document.getElementById("trans-prev-summary").textContent = `Anda telah menjawab ${answeredPrev} / ${prevSec.questions.length} soal pada ${prevSec.label || prevSec.name}.`;
+      const stepBadge = document.getElementById("trans-next-step-badge");
+      if (stepBadge) stepBadge.textContent = `Sesi ${nextNum} / ${totalSecs}`;
       document.getElementById("trans-next-name").textContent = nextSec.label || nextSec.name;
       document.getElementById("trans-next-count").textContent = `${nextSec.questions.length} Soal`;
       document.getElementById("trans-next-kkm").textContent = `${nextSec.kkm}%`;
       document.getElementById("trans-next-time").textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      const hintName = document.getElementById("trans-next-hint-name");
+      if (hintName) hintName.textContent = nextSec.name;
+      const btnNum = document.getElementById("trans-next-btn-num");
+      if (btnNum) btnNum.textContent = String(nextNum);
       document.getElementById("trans-next-btn-name").textContent = nextSec.name;
 
       const overlay = document.getElementById("cbt-section-transition");
@@ -3938,7 +4350,9 @@
       if (overlay) overlay.classList.add("hidden");
 
       if (activeSession) {
+        activeSession.currentSessionIdx = currentSectionIdx;
         activeSession.currentSessionName = sec.name;
+        activeSession.answeredCount = getTotalAnsweredAcrossSections();
         saveSessionToDB(activeSession);
       }
 
@@ -3986,18 +4400,38 @@
       if (!q) return;
 
       document.getElementById("cbt-q-indicator").textContent = `Soal ${currentQIndex + 1} / ${activeQuestions.length}`;
-      const hasMedia = !!(q.imageSvg || q.imageUrl || q.audioUrl);
-      document.getElementById("cbt-header-type").textContent = q.audioUrl ? "Soal Audio (Choukai)" : (hasMedia ? "Soal Bergambar" : "Soal Teks");
+      const hasPassage = !!(q.passage && String(q.passage).trim());
+      const hasImg = !!(q.imageSvg || q.imageUrl);
+      const hasAudio = !!q.audioUrl;
+      const hasVideo = !!q.videoUrl;
+      const hasMedia = hasPassage || hasImg || hasAudio || hasVideo;
+
+      const mediaTypes = [];
+      if (hasVideo) mediaTypes.push("Video");
+      if (hasAudio) mediaTypes.push("Audio 聴解");
+      if (hasImg) mediaTypes.push("Gambar");
+      if (hasPassage) mediaTypes.push("Bacaan 読解");
+      document.getElementById("cbt-header-type").textContent = mediaTypes.length > 0 ? `Soal ${mediaTypes.join(" + ")}` : "Soal Teks";
 
       // Instruction Banner
       document.getElementById("cbt-instruction-box").innerHTML = parseFurigana(q.instruction || "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.");
 
-      // Media Area (Bisa diklik / ketuk untuk diperbesar di Lightbox Zoom)
+      // Media Area (Teks Bacaan, Gambar Klik-Zoom, Audio dengan Batas Putar, Video YouTube/Drive/MP4)
       const mediaArea = document.getElementById("cbt-media-area");
       mediaArea.innerHTML = "";
       if (hasMedia) {
         mediaArea.classList.remove("hidden");
         const qTitleForZoom = `Gambar Soal ${currentQIndex + 1}`;
+        const playLimit = Number(q.mediaPlayLimit) || 0;
+        const playKey = `${currentSectionIdx}_${currentQIndex}`;
+
+        if (hasPassage) {
+          const pBox = document.createElement("div");
+          pBox.className = "w-full bg-[#fafaf7] border-2 border-gray-200 rounded-xl p-4 sm:p-5 cbt-scalable-text text-gray-800 jp-text whitespace-pre-line shadow-inner leading-relaxed";
+          pBox.innerHTML = parseFurigana(q.passage);
+          mediaArea.appendChild(pBox);
+        }
+
         if (q.imageSvg) {
           const svgWrap = document.createElement("div");
           svgWrap.className = "group relative w-full flex flex-col items-center cursor-zoom-in";
@@ -4028,12 +4462,95 @@
           imgWrap.onclick = () => openImageLightbox(q.imageUrl, qTitleForZoom, "");
           mediaArea.appendChild(imgWrap);
         }
-        if (q.audioUrl) {
-          const audio = document.createElement("audio");
-          audio.controls = true;
-          audio.src = q.audioUrl;
-          audio.className = "w-full max-w-md";
-          mediaArea.appendChild(audio);
+
+        if (hasAudio) {
+          const aud = parseAudioSource(q.audioUrl);
+          if (aud) {
+            const audCard = document.createElement("div");
+            audCard.className = "w-full max-w-lg bg-purple-50/80 border border-purple-200 rounded-xl p-3 space-y-2";
+            const usedPlays = (examMediaPlayTracker[playKey + "_a"] || 0);
+            const hdr = document.createElement("div");
+            hdr.className = "flex items-center justify-between text-xs font-bold text-purple-900";
+            hdr.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="headphones" class="w-4 h-4"></i> Audio Soal (聴解)</span>` +
+              (playLimit > 0 ? `<span class="px-2 py-0.5 rounded-full bg-purple-200 text-purple-950 text-[10px]" id="cbt-audio-rem">Sisa putar: ${Math.max(0, playLimit - usedPlays)} / ${playLimit}</span>` : `<span class="text-[10px] text-purple-700 font-semibold">Bebas putar</span>`);
+            audCard.appendChild(hdr);
+
+            if (aud.kind === "iframe") {
+              const ifr = document.createElement("iframe");
+              ifr.src = aud.src;
+              ifr.className = "w-full h-16 rounded-lg border bg-white";
+              ifr.allow = "autoplay";
+              audCard.appendChild(ifr);
+            } else {
+              const audio = document.createElement("audio");
+              audio.controls = true;
+              audio.setAttribute("controlsList", "nodownload");
+              audio.src = aud.src;
+              audio.className = "w-full";
+              if (playLimit > 0) {
+                if (usedPlays >= playLimit) {
+                  audio.classList.add("opacity-40", "pointer-events-none");
+                }
+                audio.addEventListener("ended", () => {
+                  const nextUsed = (examMediaPlayTracker[playKey + "_a"] || 0) + 1;
+                  examMediaPlayTracker[playKey + "_a"] = nextUsed;
+                  const remEl = document.getElementById("cbt-audio-rem");
+                  const rem = Math.max(0, playLimit - nextUsed);
+                  if (remEl) remEl.textContent = `Sisa putar: ${rem} / ${playLimit}`;
+                  if (rem <= 0) {
+                    audio.classList.add("opacity-40", "pointer-events-none");
+                    showToast("Batas pemutaran audio untuk soal ini telah habis.", "warning");
+                  }
+                });
+              }
+              audCard.appendChild(audio);
+            }
+            mediaArea.appendChild(audCard);
+          }
+        }
+
+        if (hasVideo) {
+          const vid = parseVideoSource(q.videoUrl);
+          if (vid) {
+            const vidCard = document.createElement("div");
+            vidCard.className = "w-full max-w-xl bg-gray-900/5 border border-gray-300 rounded-xl p-2.5 space-y-2";
+            const usedV = (examMediaPlayTracker[playKey + "_v"] || 0);
+            const vHdr = document.createElement("div");
+            vHdr.className = "flex items-center justify-between text-xs font-bold text-gray-800 px-1";
+            vHdr.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="video" class="w-4 h-4 text-[#5c822c]"></i> Video Soal${vid.provider ? ` (${vid.provider})` : ''}</span>` +
+              (playLimit > 0 && vid.kind === "html5" ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px]" id="cbt-video-rem">Sisa putar: ${Math.max(0, playLimit - usedV)} / ${playLimit}</span>` : '');
+            vidCard.appendChild(vHdr);
+
+            if (vid.kind === "iframe") {
+              const box = document.createElement("div");
+              box.className = "relative w-full aspect-video rounded-lg overflow-hidden bg-black";
+              box.innerHTML = `<iframe src="${escapeHtml(vid.src)}" class="absolute inset-0 w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+              vidCard.appendChild(box);
+            } else {
+              const videoEl = document.createElement("video");
+              videoEl.controls = true;
+              videoEl.playsInline = true;
+              videoEl.setAttribute("controlsList", "nodownload");
+              videoEl.src = vid.src;
+              videoEl.className = "w-full max-h-80 rounded-lg bg-black";
+              if (playLimit > 0) {
+                if (usedV >= playLimit) videoEl.classList.add("opacity-40", "pointer-events-none");
+                videoEl.addEventListener("ended", () => {
+                  const nextUsed = (examMediaPlayTracker[playKey + "_v"] || 0) + 1;
+                  examMediaPlayTracker[playKey + "_v"] = nextUsed;
+                  const remEl = document.getElementById("cbt-video-rem");
+                  const rem = Math.max(0, playLimit - nextUsed);
+                  if (remEl) remEl.textContent = `Sisa putar: ${rem} / ${playLimit}`;
+                  if (rem <= 0) {
+                    videoEl.classList.add("opacity-40", "pointer-events-none");
+                    showToast("Batas pemutaran video untuk soal ini telah habis.", "warning");
+                  }
+                });
+              }
+              vidCard.appendChild(videoEl);
+            }
+            mediaArea.appendChild(vidCard);
+          }
         }
       } else {
         mediaArea.classList.add("hidden");
@@ -4106,10 +4623,31 @@
       }).join("");
     }
 
+    let examMediaPlayTracker = {};
+    let lastLiveProgressSyncTime = 0;
+
+    function getTotalAnsweredAcrossSections() {
+      return activeExamSections.reduce((acc, s) => acc + Object.keys(s.answers || {}).length, 0);
+    }
+
+    function syncLiveProgressThrottled(force = false) {
+      if (!activeSession || !isExamRunning) return;
+      const now = Date.now();
+      const totalAns = getTotalAnsweredAcrossSections();
+      activeSession.answeredCount = totalAns;
+      activeSession.currentQNumber = currentQIndex + 1;
+      activeSession.lastActivityTime = now;
+      if (force || (now - lastLiveProgressSyncTime > 12000)) {
+        lastLiveProgressSyncTime = now;
+        saveSessionToDB(activeSession);
+      }
+    }
+
     function selectOption(optIdx) {
       studentAnswers[currentQIndex] = optIdx;
       renderCurrentQuestion();
       renderNavGrid();
+      syncLiveProgressThrottled(false);
     }
 
     function toggleCbtSidebar() {
@@ -5088,7 +5626,7 @@
       reviewList.innerHTML = filtered.map((it) => {
         const { q, userAns, isCorrect, sectionName, sectionKey, localIdx } = it;
         const secBadge = activeExamSections.length >= 2
-          ? `<span class="px-2 py-0.5 rounded border text-[10px] font-bold jp-text ${sectionKey === 'gakka' ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-indigo-100 text-indigo-900 border-indigo-300'}">${escapeHtml(sectionName)}</span>`
+          ? `<span class="px-2 py-0.5 rounded border text-[10px] font-bold jp-text ${getSectionMeta(sectionKey).badgeClass}">${escapeHtml(sectionName)}</span>`
           : "";
         return `
           <div class="bg-white rounded-xl border p-4 sm:p-5 shadow-sm space-y-3">
@@ -5101,7 +5639,7 @@
                 ${isCorrect ? 'Benar' : (userAns === undefined ? 'Tidak Dijawab' : 'Salah')}
               </span>
             </div>
-            ${q.imageSvg ? `<div class="flex justify-center py-1 cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Gambar Soal ${localIdx + 1}')" title="Klik untuk memperbesar">${q.imageSvg}</div>` : (q.imageUrl ? `<div class="flex flex-col items-center py-1 cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Gambar Soal ${localIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi" class="max-h-56 rounded-lg border hover:border-[#5c822c] bg-white p-1 object-contain transition" /><span class="text-[10px] text-[#4e6f24] font-semibold mt-1">Ketuk gambar untuk memperbesar</span></div>` : '')}
+            ${buildQuestionMediaHtml(q, `Gambar Soal ${localIdx + 1}`, false)}
             <div class="jp-text font-semibold text-gray-900 text-sm sm:text-base">${parseFurigana(q.question)}</div>
             <div class="space-y-1.5 text-xs sm:text-sm">
               ${q.options.map((opt, oi) => {
@@ -5191,6 +5729,7 @@
         activeSession.correctCount = totalCorrectAll;
         activeSession.totalQuestions = totalQuestionsAll;
         activeSession.overallPassed = overallPassed;
+        activeSession.certificateAllowed = canExamIssueCertificate(pendingExam);
         activeSession.sectionResults = sectionResults;
         if (gakkaRes) {
           activeSession.gakkaScore = gakkaRes.score;
@@ -5230,13 +5769,13 @@
           bigScore.className = `text-3xl sm:text-4xl font-extrabold jp-text ${overallPassed ? 'text-[#4e6f24]' : 'text-red-700'}`;
           const failedNames = sectionResults.filter(r => !r.passed).map(r => r.name);
           document.getElementById("result-subtitle").textContent = overallPassed
-            ? `${pendingExam.title} · Kedua sesi memenuhi standar minimal kelulusan!`
+            ? `${pendingExam.title} · Seluruh ${sectionResults.length} sesi memenuhi standar minimal kelulusan!`
             : `${pendingExam.title} · Belum memenuhi minimal lulus pada: ${failedNames.join(" & ")}`;
 
           if (overallPassed) {
             banner.className = "p-6 text-center bg-[#eef4e6] border-b border-[#cde0b5]";
             badge.className = "inline-block px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#5c822c] text-white mb-2";
-            badge.textContent = "LULUS KESELURUHAN (2 SESI)";
+            badge.textContent = `LULUS KESELURUHAN (${sectionResults.length} SESI)`;
           } else {
             banner.className = "p-6 text-center bg-red-50 border-b border-red-200";
             badge.className = "inline-block px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-600 text-white mb-2";
@@ -5249,7 +5788,7 @@
               <div class="rounded-xl border-2 p-4 space-y-2.5 ${r.passed ? 'bg-emerald-50/60 border-emerald-400' : 'bg-red-50/60 border-red-400'}">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wide ${r.key === 'gakka' ? 'text-emerald-700' : 'text-indigo-700'}">Sesi ${ri + 1} · ${r.key === 'gakka' ? 'Benar / Salah (○・×)' : 'Pilihan Ganda'}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wide ${getSectionMeta(r.key).textAccent || 'text-emerald-700'}">Sesi ${ri + 1} · ${escapeHtml(getSectionMeta(r.key).desc || r.label || '')}</span>
                     <h3 class="font-extrabold text-lg text-gray-900 jp-text" style="line-height:1.3;">${escapeHtml(r.name)}</h3>
                   </div>
                   <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${r.passed ? 'bg-[#5c822c] text-white' : 'bg-red-600 text-white'}">
@@ -5372,10 +5911,11 @@
         if (reviewDisabledNote) reviewDisabledNote.classList.remove("hidden");
       }
 
-      // Tampilkan box sertifikat HANYA bagi peserta yang LULUS (合格)
+      // Tampilkan box sertifikat HANYA jika LULUS (合格) DAN penerbitan sertifikat aktif untuk sesi/paket ini
       const certBox = document.getElementById("result-certificate-box");
       if (certBox) {
-        const eligible = showScore && overallPassed && appSettings.certEnabled !== false;
+        const certAllowedForExam = canExamIssueCertificate(pendingExam);
+        const eligible = showScore && overallPassed && certAllowedForExam;
         certBox.classList.toggle("hidden", !eligible);
         if (eligible) {
           const miniWrap = document.getElementById("result-cert-inkan-mini");
@@ -5413,63 +5953,270 @@
       if (window.lucide) window.lucide.createIcons();
     }
 
+    let adminExamCategoryFilter = "ALL";
+    let selectedAdminExamId = null;
+
+    function normalizeExamCategory(cat) {
+      const s = String(cat || "").trim();
+      if (/^ssw/i.test(s)) return "SSW";
+      if (/^jft/i.test(s)) return "JFT-Basic";
+      if (/^jlpt/i.test(s)) return "JLPT";
+      if (/kosakata|vocab|latihan|goi/i.test(s)) return "Kosakata";
+      return "Lainnya";
+    }
+
+    function setAdminExamCategory(catKey) {
+      adminExamCategoryFilter = catKey || "ALL";
+      renderAdminExams();
+    }
+
+    function selectAdminExam(examId) {
+      selectedAdminExamId = examId;
+      renderAdminExams();
+    }
+
+    function openImportForExam(examId) {
+      switchAdminTab("import");
+      const sel = document.getElementById("import-exam-select");
+      if (sel) sel.value = examId;
+    }
+
+    async function toggleExamActiveQuick(examId) {
+      const ex = examsList.find(e => e.id === examId);
+      if (!ex) return;
+      const nextActive = !ex.isActive;
+      await saveExamMetadataToDB(ex.id, { isActive: nextActive });
+      renderAdminExams();
+      showToast(`Paket "${ex.title}" ${nextActive ? 'DIAKTIFKAN' : 'DINONAKTIFKAN'}.`, nextActive ? "success" : "info");
+    }
+
+    function buildExamSessionSummaryBadges(ex) {
+      const hasLoadedQs = Array.isArray(ex.questions) && ex.questions.length > 0;
+      const counts = hasLoadedQs
+        ? getExamSectionsConfig(ex).sectionCounts
+        : (ex.sectionCounts || { gakka: Number(ex.gakkaCount) || 0, jitsugi: Number(ex.jitsugiCount) || 0 });
+      const activeKeys = [
+        ...SECTION_DISPLAY_ORDER.filter(k => (counts[k] || 0) > 0),
+        ...Object.keys(counts).filter(k => !SECTION_DISPLAY_ORDER.includes(k) && (counts[k] || 0) > 0)
+      ];
+      if (activeKeys.length === 0) return "";
+      const autoSp = ex.autoSplitSessions !== false;
+      const prefix = autoSp && activeKeys.length >= 2
+        ? `<span class="text-[11px] font-extrabold text-[#3f5b1c] bg-[#eef4e6] px-2 py-1 rounded-lg border border-[#cde0b5]">${activeKeys.length} Sesi Otomatis</span>`
+        : "";
+      const pills = activeKeys.map(k => {
+        const m = getSectionMeta(k);
+        return `<span class="text-[11px] font-bold px-2 py-1 rounded-lg border jp-text ${m.badgeClass}" style="line-height:1.2;">${escapeHtml(m.name)} (${counts[k]})</span>`;
+      }).join("");
+      return prefix + pills;
+    }
+
     function renderAdminExams() {
-      const container = document.getElementById("admin-exams-list");
-      if (examsList.length === 0) {
-        container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl border text-center text-gray-500">Belum ada paket ujian. Klik "Buat Paket Ujian Baru".</div>`;
+      const tabsEl = document.getElementById("admin-exam-cat-tabs");
+      const listEl = document.getElementById("admin-exams-list");
+      const detailEl = document.getElementById("admin-exam-detail");
+      const countEl = document.getElementById("admin-exams-list-count");
+      const quickSel = document.getElementById("admin-exam-quick-select");
+      const searchQ = (document.getElementById("admin-exam-search")?.value || "").trim().toLowerCase();
+
+      const catCounts = { ALL: examsList.length, SSW: 0, "JFT-Basic": 0, JLPT: 0, Kosakata: 0, Lainnya: 0 };
+      examsList.forEach(ex => {
+        const c = normalizeExamCategory(ex.category);
+        catCounts[c] = (catCounts[c] || 0) + 1;
+      });
+
+      const catDefs = [
+        { key: "ALL", label: "Semua" },
+        { key: "SSW", label: "SSW (Tokutei Ginou)" },
+        { key: "JFT-Basic", label: "JFT-Basic" },
+        { key: "JLPT", label: "JLPT" },
+        { key: "Kosakata", label: "Kosakata / Latihan" },
+        { key: "Lainnya", label: "Lainnya" }
+      ];
+
+      if (tabsEl) {
+        tabsEl.innerHTML = catDefs
+          .filter(d => d.key === "ALL" || d.key === "SSW" || d.key === "JFT-Basic" || (catCounts[d.key] || 0) > 0)
+          .map(d => {
+            const isAct = adminExamCategoryFilter === d.key;
+            return `
+              <button type="button" onclick="setAdminExamCategory('${d.key}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                isAct
+                  ? 'bg-[#5c822c] text-white shadow-sm'
+                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+              }">
+                <span>${d.label}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isAct ? 'bg-white/20 text-white' : 'bg-white text-gray-600'}">${catCounts[d.key] || 0}</span>
+              </button>
+            `;
+          }).join("");
+      }
+
+      const filtered = examsList.filter(ex => {
+        if (adminExamCategoryFilter !== "ALL" && normalizeExamCategory(ex.category) !== adminExamCategoryFilter) return false;
+        if (searchQ) {
+          const hay = `${ex.title || ''} ${ex.token || ''} ${ex.field || ''} ${ex.category || ''}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      if (countEl) countEl.textContent = `${filtered.length} Paket`;
+
+      if (filtered.length === 0) {
+        if (quickSel) quickSel.innerHTML = `<option value="">-- Tidak ada paket --</option>`;
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-gray-400">Tidak ada paket pada kategori ini. Klik "Buat Paket Ujian Baru".</div>`;
+        if (detailEl) {
+          detailEl.innerHTML = `<div class="py-14 text-center text-gray-400 space-y-2"><p class="text-sm font-semibold text-gray-500">Belum ada paket ujian yang dipilih.</p><button type="button" onclick="openExamModal()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg">+ Buat Paket Baru</button></div>`;
+        }
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
-      container.innerHTML = examsList.map(ex => `
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between gap-4">
-          <div class="space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="inline-block px-2 py-0.5 text-[11px] font-bold rounded bg-[#eef4e6] text-[#4e6f24] mb-1">${escapeHtml(ex.category)} · ${escapeHtml(ex.field || '-')}</span>
-                <h3 class="font-bold text-base text-gray-900">${escapeHtml(ex.title)}</h3>
+
+      if (!selectedAdminExamId || !filtered.some(e => e.id === selectedAdminExamId)) {
+        selectedAdminExamId = filtered[0].id;
+      }
+
+      if (quickSel) {
+        quickSel.innerHTML = filtered.map(ex => `<option value="${ex.id}" ${ex.id === selectedAdminExamId ? 'selected' : ''}>${escapeHtml(ex.title)} (${escapeHtml(ex.token)})</option>`).join("");
+      }
+
+      listEl.innerHTML = filtered.map(ex => {
+        const isSel = ex.id === selectedAdminExamId;
+        const qCount = Math.max((ex.questions || []).length, Number(ex.questionCount) || 0);
+        const catKey = normalizeExamCategory(ex.category);
+        const catCls = catKey === "JFT-Basic"
+          ? "bg-sky-100 text-sky-800"
+          : (catKey === "SSW" ? "bg-[#eef4e6] text-[#4e6f24]" : "bg-purple-100 text-purple-800");
+        return `
+          <button type="button" onclick="selectAdminExam('${ex.id}')" class="w-full text-left px-4 py-3 transition flex items-start justify-between gap-2.5 ${
+            isSel ? 'bg-[#eef4e6]/90 border-l-4 border-l-[#5c822c]' : 'bg-white hover:bg-gray-50 border-l-4 border-l-transparent'
+          }">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${catCls}">${escapeHtml(catKey)}</span>
+                <code class="font-mono text-[11px] font-bold text-gray-600">${escapeHtml(ex.token)}</code>
+                ${canExamIssueCertificate(ex) ? '<span class="text-[10px]" title="Sertifikat Aktif">🏅</span>' : ''}
               </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ex.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600'}">
-                ${ex.isActive ? 'Aktif' : 'Nonaktif'}
-              </span>
+              <div class="font-bold text-xs sm:text-sm text-gray-900 truncate">${escapeHtml(ex.title)}</div>
+              <div class="text-[11px] text-gray-500 flex items-center gap-2">
+                <span>${qCount} Soal</span>
+                <span>&bull;</span>
+                <span>${ex.durationMinutes} Mnt</span>
+              </div>
+            </div>
+            <span class="shrink-0 mt-1 w-2.5 h-2.5 rounded-full ${ex.isActive ? 'bg-emerald-500' : 'bg-gray-300'}" title="${ex.isActive ? 'Aktif' : 'Nonaktif'}"></span>
+          </button>
+        `;
+      }).join("");
+
+      const ex = filtered.find(e => e.id === selectedAdminExamId) || filtered[0];
+      const qCount = Math.max((ex.questions || []).length, Number(ex.questionCount) || 0);
+      const mediaCounts = (Array.isArray(ex.questions) && ex.questions.length > 0)
+        ? computeExamQuestionStats(ex).mediaCounts
+        : (ex.mediaCounts || { img: 0, audio: 0, video: 0 });
+      const sessCount = sessionsList.filter(s => s.examId === ex.id).length;
+
+      const pol = getEffectiveCertPolicy();
+      const pkgCertOn = ex.issueCertificate === true;
+      const effCertOn = canExamIssueCertificate(ex);
+      let certCtrlHtml = "";
+      if (pol === "always_off") {
+        certCtrlHtml = `<span class="text-xs font-semibold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg border">Sertifikat: Nonaktif (Global)</span>`;
+      } else if (pol === "always_on") {
+        certCtrlHtml = `<span class="text-xs font-bold text-amber-900 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-300">🏅 Sertifikat: Aktif (Global)</span>`;
+      } else {
+        certCtrlHtml = `<button type="button" onclick="toggleExamCertificate('${ex.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg border transition ${
+          effCertOn ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200'
+        }">${pkgCertOn ? '🏅 Sertifikat: Aktif (Klik matikan)' : 'Sertifikat: Nonaktif (Klik aktifkan)'}</button>`;
+      }
+
+      if (detailEl) {
+        detailEl.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-[#eef4e6] text-[#4e6f24]">${escapeHtml(ex.category || 'SSW')}</span>
+                  <span class="text-xs text-gray-500 font-medium">${escapeHtml(ex.field || 'Umum')}</span>
+                </div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug">${escapeHtml(ex.title)}</h3>
+              </div>
+              <button type="button" onclick="toggleExamActiveQuick('${ex.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition shrink-0 ${
+                ex.isActive ? 'bg-green-100 hover:bg-green-200 text-green-800 border-green-300' : 'bg-gray-100 hover:bg-gray-200 text-gray-600 border-gray-300'
+              }" title="Klik untuk mengubah status Aktif / Nonaktif">
+                ${ex.isActive ? '● Aktif (Klik Nonaktifkan)' : '○ Nonaktif (Klik Aktifkan)'}
+              </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <div class="flex items-center gap-1.5 bg-gray-100 px-3 py-1.5 rounded-lg border">
-                <span class="text-xs text-gray-500">Token:</span>
-                <code class="font-mono font-bold text-sm text-[#4e6f24]">${escapeHtml(ex.token)}</code>
-                <button type="button" onclick="copyToken('${escapeHtml(ex.token)}')" class="ml-1 text-gray-500 hover:text-[#5c822c]" title="Salin Token">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <div class="bg-[#eef4e6]/70 border-2 border-[#5c822c]/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#4e6f24]">Token Akses Ujian Siswa</p>
+                <div class="font-mono text-2xl sm:text-3xl font-extrabold tracking-widest text-[#3f5b1c] mt-0.5">${escapeHtml(ex.token)}</div>
+              </div>
+              <button type="button" onclick="copyToken('${escapeHtml(ex.token)}')" class="px-4 py-2.5 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs sm:text-sm font-bold rounded-xl shadow flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-4 h-4"></i> Salin Token
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-3 bg-gray-50 rounded-xl border">
+                <p class="text-[11px] text-gray-500">Jumlah Soal</p>
+                <p class="text-lg font-extrabold text-gray-900">${qCount}</p>
+                <p class="text-[10px] text-gray-500">${[mediaCounts.img ? `📷${mediaCounts.img}` : '', mediaCounts.audio ? `🔊${mediaCounts.audio}` : '', mediaCounts.video ? `🎬${mediaCounts.video}` : ''].filter(Boolean).join(' · ') || 'Teks'}</p>
+              </div>
+              <div class="p-3 bg-gray-50 rounded-xl border">
+                <p class="text-[11px] text-gray-500">Durasi</p>
+                <p class="text-lg font-extrabold text-gray-900">${ex.durationMinutes} <span class="text-xs font-semibold">mnt</span></p>
+              </div>
+              <div class="p-3 bg-gray-50 rounded-xl border">
+                <p class="text-[11px] text-gray-500">Standar Lulus</p>
+                <p class="text-lg font-extrabold text-[#5c822c]">&ge; ${ex.kkm || 65}%</p>
+              </div>
+              <div class="p-3 bg-gray-50 rounded-xl border">
+                <p class="text-[11px] text-gray-500">Riwayat Ujian</p>
+                <p class="text-lg font-extrabold text-sky-700">${sessCount} <span class="text-xs font-semibold">sesi</span></p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-bold text-gray-700">Struktur Sesi Terdeteksi:</p>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${buildExamSessionSummaryBadges(ex) || '<span class="text-xs text-gray-400 italic">Belum ada soal — upload/tambahkan soal agar sesi terdeteksi otomatis.</span>'}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+              ${certCtrlHtml}
+              <span class="px-2.5 py-1.5 rounded-lg border bg-gray-50 text-gray-600">Acak Soal: <strong>${ex.shuffleQuestions ? 'Ya' : 'Tidak'}</strong></span>
+              <span class="px-2.5 py-1.5 rounded-lg border bg-gray-50 text-gray-600">Acak Opsi: <strong>${ex.shuffleOptions ? 'Ya' : 'Tidak'}</strong></span>
+              <span class="px-2.5 py-1.5 rounded-lg border bg-gray-50 text-gray-600">Pembahasan: <strong>${ex.showReviewAfterSubmit !== false ? 'Aktif' : 'Nonaktif'}</strong></span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openBankForExam('${ex.id}')" class="px-3.5 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="file-edit" class="w-3.5 h-3.5"></i> Kelola Soal
+                </button>
+                <button type="button" onclick="openImportForExam('${ex.id}')" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
+                  <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> Import Soal
+                </button>
+                <button type="button" onclick="openPembahasanForExam('${ex.id}')" class="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
+                  <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i> Pembahasan
                 </button>
               </div>
-              <span class="text-xs text-gray-600 bg-gray-50 px-2.5 py-1.5 rounded-lg border">${Math.max((ex.questions || []).length, Number(ex.questionCount) || 0)} Soal</span>
-              ${(() => {
-                const hasLoadedQs = Array.isArray(ex.questions) && ex.questions.length > 0;
-                const gCnt = hasLoadedQs ? getExamSectionsConfig(ex).gakkaCount : (Number(ex.gakkaCount) || 0);
-                const jCnt = hasLoadedQs ? getExamSectionsConfig(ex).jitsugiCount : (Number(ex.jitsugiCount) || 0);
-                const autoSp = ex.autoSplitSessions !== false;
-                if (autoSp && gCnt > 0 && jCnt > 0) {
-                  return `<span class="text-xs font-bold text-[#3f5b1c] bg-[#eef4e6] px-2.5 py-1.5 rounded-lg border border-[#cde0b5] jp-text" style="line-height:1.2;">2 Sesi: 学科 ${gCnt} · 実技 ${jCnt}</span>`;
-                }
-                if (gCnt > 0) {
-                  return `<span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200 jp-text" style="line-height:1.2;">学科試験 (${gCnt})</span>`;
-                }
-                if (jCnt > 0) {
-                  return `<span class="text-xs font-bold text-indigo-800 bg-indigo-50 px-2.5 py-1.5 rounded-lg border border-indigo-200 jp-text" style="line-height:1.2;">実技試験 (${jCnt})</span>`;
-                }
-                return '';
-              })()}
-              <span class="text-xs text-gray-600 bg-gray-50 px-2.5 py-1.5 rounded-lg border">${ex.durationMinutes} Menit</span>
-              <span class="text-xs text-gray-600 bg-gray-50 px-2.5 py-1.5 rounded-lg border">Lulus &ge; ${ex.kkm || 65}%</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="editExam('${ex.id}')" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Paket
+                </button>
+                <button type="button" onclick="deleteExam('${ex.id}')" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                </button>
+              </div>
             </div>
           </div>
-
-          <div class="flex flex-wrap justify-end gap-2 pt-3 border-t">
-            <button type="button" onclick="openPembahasanForExam('${ex.id}')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold rounded-lg transition">Pembahasan</button>
-            <button type="button" onclick="openBankForExam('${ex.id}')" class="px-3 py-1.5 bg-[#eef4e6] hover:bg-[#dfebd0] text-[#4e6f24] text-xs font-bold rounded-lg transition">Kelola Soal</button>
-            <button type="button" onclick="editExam('${ex.id}')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg transition">Edit</button>
-            <button type="button" onclick="deleteExam('${ex.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold rounded-lg transition">Hapus</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }
       if (window.lucide) window.lucide.createIcons();
     }
 
@@ -5516,6 +6263,7 @@
         document.getElementById("edit-exam-shuffle-o").checked = !!ex.shuffleOptions;
         document.getElementById("edit-exam-furigana").checked = ex.allowFuriganaToggle !== false;
         document.getElementById("edit-exam-review").checked = ex.showReviewAfterSubmit !== false;
+        document.getElementById("edit-exam-cert").checked = ex.issueCertificate === true;
       } else {
         document.getElementById("exam-modal-title").textContent = "Buat Paket Ujian Baru";
         document.getElementById("form-exam-editor").reset();
@@ -5523,8 +6271,10 @@
         document.getElementById("edit-exam-autosplit").checked = true;
         document.getElementById("edit-exam-kkm-gakka").value = "65";
         document.getElementById("edit-exam-kkm-jitsugi").value = "65";
+        document.getElementById("edit-exam-cert").checked = false;
         generateRandomToken();
       }
+      onExamCategoryModalChange();
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       if (window.lucide) window.lucide.createIcons();
@@ -5536,8 +6286,26 @@
       modal.classList.remove("flex");
     }
 
+    function onExamCategoryModalChange() {
+      const cat = document.getElementById("edit-exam-category")?.value || "SSW";
+      const existingId = document.getElementById("edit-exam-id")?.value;
+      if (!existingId) generateRandomToken();
+      const hint = document.getElementById("edit-exam-autosplit-hint");
+      if (hint) {
+        if (cat === "JFT-Basic") {
+          hint.textContent = "Mode JFT-Basic aktif: sistem otomatis mendeteksi hingga 4 sesi resmi (文字・語彙, 会話・表現, 聴解, 読解) sesuai soal & media yang diupload.";
+        } else if (cat === "SSW") {
+          hint.textContent = "Mode SSW aktif: sistem otomatis memisahkan 学科試験 (○/×) & 実技試験 (Pilihan Ganda) dengan penilaian terpisah per sesi.";
+        } else {
+          hint.textContent = "Sistem otomatis mendeteksi sesi berdasarkan tipe soal & media (Audio/Video → 聴解, Bacaan → 読解, ○/× → 学科, PG → 実技).";
+        }
+      }
+    }
+
     function generateRandomToken() {
-      const cat = document.getElementById("edit-exam-category").value === "JFT-Basic" ? "JFT" : "SSW";
+      const rawCat = document.getElementById("edit-exam-category").value;
+      const prefixMap = { "JFT-Basic": "JFT", "SSW": "SSW", "JLPT": "JLPT", "Kosakata": "VOC", "Lainnya": "CBT" };
+      const cat = prefixMap[rawCat] || "SSW";
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
       for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
@@ -5563,7 +6331,8 @@
         shuffleQuestions: document.getElementById("edit-exam-shuffle-q").checked,
         shuffleOptions: document.getElementById("edit-exam-shuffle-o").checked,
         allowFuriganaToggle: document.getElementById("edit-exam-furigana").checked,
-        showReviewAfterSubmit: document.getElementById("edit-exam-review").checked
+        showReviewAfterSubmit: document.getElementById("edit-exam-review").checked,
+        issueCertificate: document.getElementById("edit-exam-cert").checked
       };
 
       if (existingExam) {
@@ -5576,6 +6345,10 @@
           questions: []
         };
         await saveExamToDB(examObj, null, { allowEmptyOverwrite: true });
+        selectedAdminExamId = examObj.id;
+        if (adminExamCategoryFilter !== "ALL" && normalizeExamCategory(examObj.category) !== adminExamCategoryFilter) {
+          adminExamCategoryFilter = normalizeExamCategory(examObj.category);
+        }
       }
 
       closeExamModal();
@@ -5651,7 +6424,7 @@
         <div class="bg-white rounded-xl border p-4 shadow-sm space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-bold text-[#5c822c]">Soal #${idx + 1} ${(q.imageSvg || q.imageUrl) ? '· Bergambar' : ''} ${q.audioUrl ? '· Audio' : ''}</span> ${getSectionBadgeHtml(q)}</div>
+              <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-bold text-[#5c822c]">Soal #${idx + 1} ${(q.imageSvg || q.imageUrl) ? '· 📷Gambar' : ''} ${q.audioUrl ? '· 🔊Audio' : ''} ${q.videoUrl ? '· 🎬Video' : ''} ${q.passage ? '· 📄Bacaan' : ''}</span> ${getSectionBadgeHtml(q, ex)}</div>
               <div class="jp-text font-bold text-gray-900 text-sm">${parseFurigana(q.question)}</div>
             </div>
             <div class="flex gap-1.5 shrink-0">
@@ -5681,14 +6454,21 @@
 
       document.getElementById("edit-q-index").value = qIndex;
       document.getElementById("edit-q-img-file").value = "";
+      const af = document.getElementById("edit-q-audio-file");
+      if (af) af.value = "";
+      const vf = document.getElementById("edit-q-video-file");
+      if (vf) vf.value = "";
 
       if (qIndex >= 0 && ex.questions[qIndex]) {
         const q = ex.questions[qIndex];
         document.getElementById("q-modal-title").textContent = `Edit Soal #${qIndex + 1}`;
         document.getElementById("edit-q-instruction").value = q.instruction || "";
+        document.getElementById("edit-q-passage").value = q.passage || "";
         document.getElementById("edit-q-text").value = q.question || "";
         document.getElementById("edit-q-img-url").value = q.imageUrl || "";
         document.getElementById("edit-q-audio-url").value = q.audioUrl || "";
+        document.getElementById("edit-q-video-url").value = q.videoUrl || "";
+        document.getElementById("edit-q-play-limit").value = String(Number(q.mediaPlayLimit) || 0);
         for (let i = 0; i < 4; i++) {
           document.getElementById(`edit-q-opt-${i}`).value = (q.options && q.options[i]) ? q.options[i] : "";
         }
@@ -5700,10 +6480,12 @@
         document.getElementById("form-question-editor").reset();
         document.getElementById("edit-q-index").value = "-1";
         document.getElementById("edit-q-section").value = "auto";
+        document.getElementById("edit-q-play-limit").value = "0";
         document.getElementById("edit-q-instruction").value = "正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.";
       }
 
       updateFuriganaPreview();
+      updateMediaEditorPreview();
       const modal = document.getElementById("modal-question-editor");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -5742,11 +6524,61 @@
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const compressed = canvas.toDataURL("image/jpeg", 0.90);
           document.getElementById("edit-q-img-url").value = compressed;
+          updateMediaEditorPreview();
           showToast("Gambar berhasil diproses & dikompresi.", "success");
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    function handleAudioUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 320 * 1024) {
+        showToast("Ukuran file audio > 320 KB. Untuk audio panjang (Choukai), unggah ke Google Drive (bagikan publik) lalu tempel link-nya di kolom URL!", "warning");
+        event.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("edit-q-audio-url").value = e.target.result;
+        updateMediaEditorPreview();
+        showToast("File audio berhasil dimuat ke soal.", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleVideoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 340 * 1024) {
+        showToast("Ukuran video > 340 KB. Unggah video ke YouTube (Unlisted) atau Google Drive lalu tempel link-nya di kolom URL Video!", "warning");
+        event.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("edit-q-video-url").value = e.target.result;
+        updateMediaEditorPreview();
+        showToast("File video pendek berhasil dimuat.", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateMediaEditorPreview() {
+      const box = document.getElementById("edit-q-media-preview");
+      if (!box) return;
+      const imgUrl = (document.getElementById("edit-q-img-url")?.value || "").trim();
+      const audioUrl = (document.getElementById("edit-q-audio-url")?.value || "").trim();
+      const videoUrl = (document.getElementById("edit-q-video-url")?.value || "").trim();
+      if (!imgUrl && !audioUrl && !videoUrl) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = buildQuestionMediaHtml({ imageUrl: imgUrl, audioUrl, videoUrl }, "Preview Media", true);
     }
 
     document.getElementById("form-question-editor").addEventListener("submit", async (e) => {
@@ -5776,10 +6608,13 @@
 
       const newQ = {
         instruction: document.getElementById("edit-q-instruction").value.trim(),
+        passage: (document.getElementById("edit-q-passage")?.value || "").trim(),
         question: document.getElementById("edit-q-text").value.trim(),
         imageSvg: prevSvg,
         imageUrl: document.getElementById("edit-q-img-url").value.trim(),
         audioUrl: document.getElementById("edit-q-audio-url").value.trim(),
+        videoUrl: (document.getElementById("edit-q-video-url")?.value || "").trim(),
+        mediaPlayLimit: Number(document.getElementById("edit-q-play-limit")?.value) || 0,
         options,
         answerIndex: ansIdx,
         section: document.getElementById("edit-q-section").value === "auto" ? "" : document.getElementById("edit-q-section").value,
@@ -5931,12 +6766,13 @@
         .filter(({ q, origIdx }) => {
           const hasExp = !!(q.explanation && String(q.explanation).trim());
           const hasImg = !!(q.imageUrl || q.imageSvg);
-          const secKey = detectQuestionSection(q);
-          if (filterMode === "gakka" && secKey !== "gakka") return false;
-          if (filterMode === "jitsugi" && secKey !== "jitsugi") return false;
+          const hasAV = !!(q.audioUrl || q.videoUrl);
+          const secKey = detectQuestionSection(q, ex);
+          if (SECTION_REGISTRY[filterMode] && secKey !== filterMode) return false;
           if (filterMode === "has_exp" && !hasExp) return false;
           if (filterMode === "no_exp" && hasExp) return false;
           if (filterMode === "has_img" && !hasImg) return false;
+          if (filterMode === "has_media" && !hasAV) return false;
 
           if (query) {
             const haystack = [
@@ -6075,15 +6911,7 @@
         const ansIdx = Number(q.answerIndex) || 0;
         const ansLabel = q.options && q.options[ansIdx] !== undefined ? `${ansIdx + 1}. ${q.options[ansIdx]}` : "-";
 
-        let mediaHtml = "";
-        if (q.imageSvg) {
-          mediaHtml += `<div class="py-2 flex justify-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Ilustrasi Soal #${origIdx + 1}')" title="Klik untuk memperbesar">${q.imageSvg}</div>`;
-        } else if (q.imageUrl) {
-          mediaHtml += `<div class="py-2 flex flex-col items-center cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Ilustrasi Soal #${origIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi Soal ${origIdx + 1}" class="max-h-64 rounded-lg border border-gray-300 hover:border-[#5c822c] bg-white p-1.5 object-contain shadow-sm transition" /><span class="text-[10px] text-[#4e6f24] font-semibold mt-1">Klik gambar untuk memperbesar</span></div>`;
-        }
-        if (q.audioUrl) {
-          mediaHtml += `<div class="py-1 flex justify-center"><audio controls src="${q.audioUrl}" class="w-full max-w-md"></audio></div>`;
-        }
+        const mediaHtml = buildQuestionMediaHtml(q, `Ilustrasi Soal #${origIdx + 1}`, false);
 
         return `
           <article class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -6091,9 +6919,10 @@
             <div class="px-4 sm:px-5 py-3 bg-gray-50 border-b flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-md bg-[#5c822c] text-white font-extrabold text-xs">Soal #${origIdx + 1}</span>
-                ${getSectionBadgeHtml(q)}
-                ${hasImg ? '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-bold">Bergambar</span>' : ''}
+                ${getSectionBadgeHtml(q, ex)}
+                ${hasImg ? '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-bold">Gambar</span>' : ''}
                 ${q.audioUrl ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[11px] font-bold">Audio</span>' : ''}
+                ${q.videoUrl ? '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[11px] font-bold">Video</span>' : ''}
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${hasExp ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                   ${hasExp ? 'Ada Pembahasan' : 'Belum Ada Pembahasan'}
                 </span>
@@ -6759,10 +7588,14 @@
           _syncNote: syncNote,
           _source: sourceLabel,
           instruction: String(item.instruction || item.instruksi || DEFAULT_Q_INSTRUCTION).trim(),
+          passage: String(item.passage || item.teks_bacaan || item.bacaan || "").trim(),
           question: qText,
           imageSvg: item.imageSvg || "",
           imageUrl: String(item.imageUrl || item.gambar_url || "").trim(),
           audioUrl: String(item.audioUrl || item.audio_url || "").trim(),
+          videoUrl: String(item.videoUrl || item.video_url || "").trim(),
+          mediaPlayLimit: Number(item.mediaPlayLimit || item.batas_putar || 0) || 0,
+          section: normalizeSectionKey(item.section || item.sesi || item.bagian || ""),
           options: cleanOpts,
           answerIndex: Math.max(0, Math.min(cleanOpts.length - 1, ansIdx)),
           explanation: String(item.explanation || item.pembahasan || item.penjelasan || "").trim()
@@ -6783,8 +7616,12 @@ ATURAN WAJIB ANTI-ASINKRON:
 1. Keluarkan HANYA JSON array valid dengan struktur per objek:
    {
      "number": 1,
+     "section": "Isi kode sesi: moji_goi (文字・語彙) | kaiwa_hyogen (会話・表現) | choukai (聴解) | dokkai (読解) | gakka (学科試験 ○/×) | jitsugi (実技試験 PG) sesuai bagian dokumen, atau kosongkan jika tidak yakin",
      "instruction": "Instruksi soal jika ada, atau default: 正(ただ)しいものを 1つ選(えら)んでください。 Pilih 1 jawaban yang benar.",
+     "passage": "Teks bacaan/pengumuman/email jika soal 読解, jika tidak kosongkan",
      "question": "Teks pertanyaan lengkap tanpa nomor urut di depan (hapus marker [[DOCX_IMG_...]] dari teks question)",
+     "audioUrl": "Link audio jika ada di dokumen",
+     "videoUrl": "Link video YouTube/Drive/MP4 jika ada di dokumen",
      "imageMarker": "Jika ada marker [[DOCX_IMG_0]] di soal ini, salin persis di sini, jika tidak kosongkan string",
      "options": ["Teks opsi 1 tanpa A./1.", "Teks opsi 2"],
      "answerIndex": 0,
@@ -7037,8 +7874,23 @@ ${JSON.stringify(payload)}`;
                     Soal #${realIdx + 1}${q._origNum && q._origNum !== realIdx + 1 ? ` (Dok #${q._origNum})` : ''}
                   </span>
                   <span class="px-1.5 py-0.5 rounded bg-white border text-[10px] text-gray-600">${escapeHtml(q._source || 'Import')}</span>
-                  ${getSectionBadgeHtml(q)}
-                  ${hasImg ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">📷 Bergambar</span>' : ''}
+                  <select onchange="setImportItemSection(${realIdx}, this.value)" class="px-1.5 py-0.5 rounded border text-[10px] font-bold bg-white outline-none jp-text" title="Ubah Sesi Soal">
+                    ${(() => {
+                      const targetEx = examsList.find(e => e.id === document.getElementById("import-exam-select")?.value) || null;
+                      const det = detectQuestionSection(q, targetEx);
+                      return [
+                        ["gakka", "SSW: 学科試験"],
+                        ["jitsugi", "SSW: 実技試験"],
+                        ["moji_goi", "JFT: 文字・語彙"],
+                        ["kaiwa_hyogen", "JFT: 会話・表現"],
+                        ["choukai", "JFT: 聴解"],
+                        ["dokkai", "JFT: 読解"]
+                      ].map(([k, lbl]) => `<option value="${k}" ${det === k ? 'selected' : ''}>${lbl}</option>`).join("");
+                    })()}
+                  </select>
+                  ${hasImg ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">📷 Gambar</span>' : ''}
+                  ${q.audioUrl ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]">🔊 Audio</span>' : ''}
+                  ${q.videoUrl ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">🎬 Video</span>' : ''}
                   ${q._syncNote ? `<span class="text-[11px] font-semibold ${isWarn ? 'text-amber-800' : 'text-sky-800'}">• ${escapeHtml(q._syncNote)}</span>` : ''}
                 </div>
                 <div class="font-bold text-gray-900 jp-text text-xs sm:text-sm">${parseFurigana(q.question)}</div>
@@ -7049,7 +7901,7 @@ ${JSON.stringify(payload)}`;
               </div>
             </div>
 
-            ${q.imageUrl ? `<div class="py-1 inline-block cursor-zoom-in" onclick="openImageLightboxFromElement(this, 'Preview Gambar Soal #${realIdx + 1}')" title="Klik untuk memperbesar"><img src="${q.imageUrl}" alt="Ilustrasi Soal" class="max-h-36 rounded-lg border hover:border-[#5c822c] bg-white p-1 object-contain shadow-sm transition" /></div>` : ''}
+            ${buildQuestionMediaHtml(q, `Preview Media Soal #${realIdx + 1}`, true)}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${q.options.map((o, oi) => `
@@ -7072,6 +7924,12 @@ ${JSON.stringify(payload)}`;
         `;
       }).join("");
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    function setImportItemSection(qIdx, secKey) {
+      if (!stagedImportQuestions[qIdx]) return;
+      stagedImportQuestions[qIdx].section = secKey;
+      renderImportPreview();
     }
 
     function setImportItemAnswer(qIdx, optIdx) {
@@ -7209,10 +8067,14 @@ ${JSON.stringify(payload)}`;
 
       const cleanToSave = stagedImportQuestions.map(q => ({
         instruction: q.instruction || DEFAULT_Q_INSTRUCTION,
+        passage: q.passage || "",
         question: q.question,
         imageSvg: q.imageSvg || "",
         imageUrl: q.imageUrl || "",
         audioUrl: q.audioUrl || "",
+        videoUrl: q.videoUrl || "",
+        mediaPlayLimit: Number(q.mediaPlayLimit) || 0,
+        section: q.section || "",
         options: q.options,
         answerIndex: Number(q.answerIndex) || 0,
         explanation: q.explanation || ""
@@ -7424,7 +8286,12 @@ ${JSON.stringify(payload)}`;
           opsi_4: "",
           jawaban_benar: 1,
           pembahasan: "Helm digunakan untuk melindungi kepala dari benda jatuh atau benturan.",
-          gambar_url: ""
+          sesi: "",
+          teks_bacaan: "",
+          gambar_url: "",
+          audio_url: "",
+          video_url: "",
+          batas_putar: 0
         }
       ];
       const ws = window.XLSX.utils.json_to_sheet(rows);
@@ -7484,7 +8351,11 @@ ${JSON.stringify(payload)}`;
       const colAns = findCol([/correctanswer|jawabanbenar|kuncijawaban|answerindex|correctindex|jawaban|kunci|answer|正解|正答/]);
       const colExp = findCol([/pembahasan|penjelasan|explanation|answerexplanation|解説|alasan/]);
       const colImg = findCol([/gambar|image|img|foto|ilustrasi|imagelink/]);
-      const colAud = findCol([/audio|suara|mp3|choukai/]);
+      const colAud = findCol([/audio|suara|mp3|audiolink/]);
+      const colVid = findCol([/video|youtube|mp4|videolink/]);
+      const colSec = findCol([/^(sesi|section|bagian|part|kategori_sesi|科目)$/]);
+      const colPass = findCol([/teksbacaan|bacaan|passage|stimulus|artikel/]);
+      const colLim = findCol([/batasputar|playlimit|limitputar/]);
 
       const optCols = [];
       const optPatterns = [
@@ -7519,7 +8390,11 @@ ${JSON.stringify(payload)}`;
           answer: colAns >= 0 ? row[colAns] : undefined,
           explanation: colExp >= 0 && row[colExp] ? String(row[colExp]).trim() : "",
           imageUrl: colImg >= 0 && row[colImg] ? String(row[colImg]).trim() : "",
-          audioUrl: colAud >= 0 && row[colAud] ? String(row[colAud]).trim() : ""
+          audioUrl: colAud >= 0 && row[colAud] ? String(row[colAud]).trim() : "",
+          videoUrl: colVid >= 0 && row[colVid] ? String(row[colVid]).trim() : "",
+          section: colSec >= 0 && row[colSec] ? String(row[colSec]).trim() : "",
+          passage: colPass >= 0 && row[colPass] ? String(row[colPass]).trim() : "",
+          mediaPlayLimit: colLim >= 0 && row[colLim] ? Number(row[colLim]) || 0 : 0
         });
       }
 
@@ -7629,6 +8504,7 @@ ${JSON.stringify(payload)}`;
       const questions = [];
       let current = null;
       let activeInstruction = DEFAULT_Q_INSTRUCTION;
+      let activeSection = "";
 
       const pushCurrent = () => {
         if (current && current.question && current.options.length >= 2) {
@@ -7672,9 +8548,13 @@ ${JSON.stringify(payload)}`;
           _source: sourceLabel,
           instruction: activeInstruction,
           question: stripInternalCorrectMarker(qText),
+          passage: "",
           imageSvg: "",
           imageUrl: "",
           audioUrl: "",
+          videoUrl: "",
+          mediaPlayLimit: 0,
+          section: activeSection,
           options: [],
           answerIndex: 0,
           explanation: ""
@@ -7741,6 +8621,30 @@ ${JSON.stringify(payload)}`;
           //    (agar sub-judul seperti Penerjemahan:, Penjelasan:, Istilah penting:, - ..., atau A./B. di dalam terjemahan TIDAK merusak opsi!)
           if (current && current._inExplanation) {
             current._expLines.push(stripInternalCorrectMarker(rawLine));
+            continue;
+          }
+
+          // 4b. Deteksi Header Sesi JFT / SSW di dalam dokumen Word/PDF/Teks
+          if (rawLine.length < 85 && !/^\d+[\.\)]/.test(normLine)) {
+            const secHdrMatch = rawLine.match(/^(?:【|\[|■|◆|▼|★|===?\s*)?(?:(?:sesi|section|part|bagian|第)\s*[0-9０-９一二三四]+[\s\.\:：\-・]*)?(文字[・\s]*語彙|会話[・\s]*表現|聴解|読解|学科試験|実技試験|moji[\s\-\/]*goi|kaiwa[\s\-\/]*hyou?gen|choukai|dokkai)/i);
+            if (secHdrMatch) {
+              const detectedSec = normalizeSectionKey(secHdrMatch[1]);
+              if (detectedSec) {
+                activeSection = detectedSec;
+                continue;
+              }
+            }
+          }
+
+          // 4c. Deteksi baris Audio / Video eksplisit (Audio: https://... / Video: https://...)
+          const audioLineM = normLine.match(/^(?:audio|suara|音声)\s*[:：]\s*(https?:\/\/\S+)/i);
+          if (audioLineM && current) {
+            current.audioUrl = audioLineM[1].trim();
+            continue;
+          }
+          const videoLineM = normLine.match(/^(?:video|動画|youtube)\s*[:：]\s*(https?:\/\/\S+)/i);
+          if (videoLineM && current) {
+            current.videoUrl = videoLineM[1].trim();
             continue;
           }
 
@@ -8119,30 +9023,52 @@ ${JSON.stringify(payload)}`;
       }
     }
 
-    // ==================== MONITORING, ATTEMPT TRACKING & MAPPING PENILAIAN ====================
-    let monitorViewMode = "list"; // "list" | "mapping"
+    // ==================== MONITORING, LIVE ACTIVE, ATTEMPT TRACKING & MATURE MAPPING ====================
+    let monitorViewMode = "list"; // "active" | "list" | "mapping"
 
     function setMonitorViewMode(mode) {
-      monitorViewMode = mode === "mapping" ? "mapping" : "list";
+      monitorViewMode = ["active", "list", "mapping"].includes(mode) ? mode : "list";
+      const btnActive = document.getElementById("monitor-mode-active");
       const btnList = document.getElementById("monitor-mode-list");
       const btnMap = document.getElementById("monitor-mode-mapping");
+      const activeView = document.getElementById("monitor-active-view");
       const listView = document.getElementById("monitor-list-view");
       const mapView = document.getElementById("monitor-mapping-view");
-      const attemptFilterWrap = document.getElementById("monitor-filter-attempt");
+      const attemptFilterEl = document.getElementById("monitor-filter-attempt");
 
-      if (btnList && btnMap) {
-        if (monitorViewMode === "list") {
-          btnList.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5";
-          btnMap.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5";
-        } else {
-          btnMap.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5";
-          btnList.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5";
-        }
-      }
+      const inactiveCls = "px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5";
+      const activeGreenCls = "px-3 py-1.5 rounded-md text-xs font-bold bg-[#5c822c] text-white transition flex items-center gap-1.5";
+      const activeBlueCls = "px-3 py-1.5 rounded-md text-xs font-bold bg-blue-600 text-white transition flex items-center gap-1.5";
+
+      if (btnActive) btnActive.className = monitorViewMode === "active" ? activeBlueCls : "px-3 py-1.5 rounded-md text-xs font-semibold text-blue-700 hover:bg-blue-50 transition flex items-center gap-1.5";
+      if (btnList) btnList.className = monitorViewMode === "list" ? activeGreenCls : inactiveCls;
+      if (btnMap) btnMap.className = monitorViewMode === "mapping" ? activeGreenCls : inactiveCls;
+
+      if (activeView) activeView.classList.toggle("hidden", monitorViewMode !== "active");
       if (listView) listView.classList.toggle("hidden", monitorViewMode !== "list");
       if (mapView) mapView.classList.toggle("hidden", monitorViewMode !== "mapping");
-      if (attemptFilterWrap) attemptFilterWrap.disabled = (monitorViewMode === "mapping");
+      if (attemptFilterEl) attemptFilterEl.disabled = (monitorViewMode !== "list");
       renderMonitorTable();
+    }
+
+    function onMonitorCategoryChange() {
+      const cat = document.getElementById("monitor-filter-category")?.value || "ALL";
+      const monSel = document.getElementById("monitor-filter-exam");
+      if (monSel) {
+        const matchingExams = cat === "ALL" ? examsList : examsList.filter(e => normalizeExamCategory(e.category) === cat);
+        monSel.innerHTML = `<option value="ALL">Semua Paket${cat !== 'ALL' ? ` (${cat})` : ''}</option>` +
+          matchingExams.map(ex => `<option value="${ex.id}">${escapeHtml(ex.title)} (${escapeHtml(ex.token)})</option>`).join("");
+        monSel.value = "ALL";
+      }
+      renderMonitorTable();
+    }
+
+    function getSessionCategory(s) {
+      if (s && s.examCategory) return normalizeExamCategory(s.examCategory);
+      const ex = examsList.find(e => e.id === s.examId);
+      if (ex) return normalizeExamCategory(ex.category);
+      if (/jft/i.test(`${s.token || ''} ${s.examTitle || ''}`)) return "JFT-Basic";
+      return "SSW";
     }
 
     function normalizeMonitorKey(str) {
@@ -8163,7 +9089,47 @@ ${JSON.stringify(payload)}`;
       return "bg-amber-100 text-amber-900 border-amber-300";
     }
 
-    // Hitung urutan pengerjaan ke-1, ke-2, ke-3, dst. secara kronologis per (Nama Peserta + Paket Ujian)
+    function formatElapsedMinutes(startTime) {
+      if (!startTime) return "-";
+      const diffSec = Math.max(0, Math.floor((Date.now() - Number(startTime)) / 1000));
+      const m = Math.floor(diffSec / 60);
+      const h = Math.floor(m / 60);
+      if (h > 0) return `${h}j ${m % 60}m`;
+      if (m > 0) return `${m} menit`;
+      return `${diffSec} dtk`;
+    }
+
+    function renderSessionScoresCompactHtml(s) {
+      if (s.status === "Mengerjakan") {
+        const prog = (s.answeredCount !== undefined && s.totalQuestions)
+          ? `<div class="text-[10px] text-gray-500 mt-0.5">${s.answeredCount}/${s.totalQuestions} terjawab</div>`
+          : "";
+        return `<span class="text-xs text-blue-600 font-semibold jp-text">${escapeHtml(s.currentSessionName || '-')}</span>${prog}`;
+      }
+      if (Array.isArray(s.sectionResults) && s.sectionResults.length >= 2) {
+        const pills = s.sectionResults.map(r => {
+          const shortNm = getSectionMeta(r.key).shortName || r.name;
+          return `<span class="px-1.5 py-0.5 rounded font-bold jp-text ${r.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}" title="${escapeHtml(r.name)}: ${r.correct}/${r.total}">${escapeHtml(shortNm)} ${r.score}%</span>`;
+        }).join("");
+        return `<div class="space-y-1 text-[11px]">
+          <div class="flex flex-wrap items-center justify-center gap-1">${pills}</div>
+          <div class="text-[10px] font-extrabold ${s.overallPassed ? 'text-[#4e6f24]' : 'text-red-600'}">${s.overallPassed ? '✓ LULUS (総合合格)' : '✗ BELUM LULUS'}</div>
+        </div>`;
+      }
+      if (s.isMultiSession) {
+        return `<div class="space-y-1 text-[11px]">
+          <div class="flex items-center justify-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学科 ${s.gakkaScore ?? '-'}%</span>
+            <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実技 ${s.jitsugiScore ?? '-'}%</span>
+          </div>
+          <div class="text-[10px] font-extrabold ${s.overallPassed ? 'text-[#4e6f24]' : 'text-red-600'}">${s.overallPassed ? '✓ LULUS (総合合格)' : '✗ BELUM LULUS'}</div>
+        </div>`;
+      }
+      const passSingle = isSessionPassed(s);
+      return `<div class="font-extrabold text-base ${passSingle ? 'text-[#4e6f24]' : 'text-red-700'}">${s.score}%</div>
+              <div class="text-[10px] font-bold ${passSingle ? 'text-emerald-700' : 'text-red-600'}">${passSingle ? '✓ Lulus' : '✗ Belum'}</div>`;
+    }
+
     function computeAnnotatedSessions(allSessions) {
       const groups = new Map();
       (allSessions || []).forEach(s => {
@@ -8178,19 +9144,17 @@ ${JSON.stringify(payload)}`;
       const groupSummaries = [];
 
       groups.forEach((arr, groupKey) => {
-        // Urutkan kronologis (paling lama = Pengerjaan ke-1)
         const chronological = [...arr].sort((a, b) => (Number(a.startTime) || 0) - (Number(b.startTime) || 0));
         const totalAttempts = chronological.length;
 
-        // Tentukan sesi skor terbaik (di antara yang sudah selesai)
         const finished = chronological.filter(x => x.status !== "Mengerjakan");
         let bestSession = null;
         finished.forEach(x => {
           if (!bestSession) {
             bestSession = x;
           } else {
-            const xPass = x.overallPassed ? 1 : 0;
-            const bPass = bestSession.overallPassed ? 1 : 0;
+            const xPass = isSessionPassed(x) ? 1 : 0;
+            const bPass = isSessionPassed(bestSession) ? 1 : 0;
             if (xPass > bPass || (xPass === bPass && (Number(x.score) || 0) > (Number(bestSession.score) || 0))) {
               bestSession = x;
             }
@@ -8233,6 +9197,7 @@ ${JSON.stringify(payload)}`;
           studentName: latestSess.studentName || "-",
           studentId: latestSess.studentId || "-",
           examId: latestSess.examId || "",
+          category: getSessionCategory(latestSess),
           token: latestSess.token || "-",
           examTitle: latestSess.examTitle || "-",
           latestStartTime: Number(latestSess.startTime) || 0,
@@ -8242,7 +9207,8 @@ ${JSON.stringify(payload)}`;
           firstFinished,
           lastFinished,
           overallDelta,
-          anyPassed: finished.some(x => x.overallPassed || (!x.isMultiSession && Number(x.score) >= 65))
+          hasActive: chronological.some(x => x.status === "Mengerjakan"),
+          anyPassed: finished.some(x => isSessionPassed(x))
         });
       });
 
@@ -8257,15 +9223,15 @@ ${JSON.stringify(payload)}`;
 
     function renderMonitorTable() {
       const tbody = document.getElementById("monitor-table-body");
+      const filterCat = document.getElementById("monitor-filter-category")?.value || "ALL";
       const filterExam = document.getElementById("monitor-filter-exam")?.value || "ALL";
       const filterAttempt = document.getElementById("monitor-filter-attempt")?.value || "ALL";
       const searchQ = normalizeMonitorKey(document.getElementById("monitor-search-student")?.value || "");
 
-      // Anotasi seluruh sesi agar nomor pengerjaan ke-1, ke-2, ke-3 konsisten
       const { annotatedList, groupSummaries } = computeAnnotatedSessions(sessionsList);
 
-      // Filter paket & pencarian nama/kelas
       const baseFiltered = annotatedList.filter(s => {
+        if (filterCat !== "ALL" && getSessionCategory(s) !== filterCat) return false;
         if (filterExam !== "ALL" && s.examId !== filterExam) return false;
         if (searchQ) {
           const hay = normalizeMonitorKey(`${s.studentName} ${s.studentId} ${s.token} ${s.examTitle}`);
@@ -8274,9 +9240,13 @@ ${JSON.stringify(payload)}`;
         return true;
       });
 
-      // Filter pengerjaan (khusus tampilan riwayat)
+      const activeFiltered = baseFiltered.filter(s => s.status === "Mengerjakan");
+
       const listFiltered = baseFiltered.filter(s => {
         const a = s._attempt;
+        if (filterAttempt === "ACTIVE") return s.status === "Mengerjakan";
+        if (filterAttempt === "PASSED") return s.status !== "Mengerjakan" && isSessionPassed(s);
+        if (filterAttempt === "FAILED") return s.status !== "Mengerjakan" && !isSessionPassed(s);
         if (filterAttempt === "1") return a.attemptNumber === 1;
         if (filterAttempt === "2") return a.attemptNumber === 2;
         if (filterAttempt === "3") return a.attemptNumber === 3;
@@ -8286,15 +9256,33 @@ ${JSON.stringify(payload)}`;
         return true;
       });
 
-      // Update KPI Cards berdasarkan filter paket & pencarian
-      const kpiSource = monitorViewMode === "list" ? listFiltered : baseFiltered;
+      const filteredGroups = groupSummaries.filter(g => {
+        if (filterCat !== "ALL" && g.category !== filterCat) return false;
+        if (filterExam !== "ALL" && g.examId !== filterExam) return false;
+        if (searchQ) {
+          const hay = normalizeMonitorKey(`${g.studentName} ${g.studentId} ${g.token} ${g.examTitle}`);
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      const kpiSource = monitorViewMode === "active"
+        ? activeFiltered
+        : (monitorViewMode === "list" ? listFiltered : baseFiltered);
       const finished = kpiSource.filter(s => s.status !== "Mengerjakan");
       const avgScore = finished.length > 0
         ? Math.round(finished.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / finished.length)
         : 0;
-      const activeCount = kpiSource.filter(s => s.status === "Mengerjakan").length;
+      const activeCount = activeFiltered.length;
       const cheatCount = kpiSource.filter(s => (Number(s.violations) || 0) > 0 || (Number(s.aiWarnings) || 0) > 0).length;
       const uniqueStudentCount = new Set(kpiSource.map(s => normalizeMonitorKey(s.studentName) || normalizeMonitorKey(s.studentId) || s.id)).size;
+
+      const finishedGroups = filteredGroups.filter(g => g.bestSession);
+      const passedGroupsCount = finishedGroups.filter(g => g.anyPassed).length;
+      const passRate = finishedGroups.length > 0 ? Math.round((passedGroupsCount / finishedGroups.length) * 100) : 0;
+      const bestAvg = finishedGroups.length > 0
+        ? Math.round(finishedGroups.reduce((sum, g) => sum + (Number(g.bestSession.score) || 0), 0) / finishedGroups.length)
+        : 0;
 
       const kpiTotal = document.getElementById("kpi-total-students");
       if (kpiTotal) {
@@ -8302,11 +9290,23 @@ ${JSON.stringify(payload)}`;
         const uniqEl = document.getElementById("kpi-unique-students");
         if (uniqEl) uniqEl.textContent = `${uniqueStudentCount} peserta unik`;
         document.getElementById("kpi-active-students").textContent = activeCount;
-        document.getElementById("kpi-avg-score").textContent = avgScore;
+        const pulseEl = document.getElementById("kpi-active-pulse");
+        if (pulseEl) pulseEl.classList.toggle("hidden", activeCount === 0);
+        const tabBadge = document.getElementById("monitor-active-tab-badge");
+        if (tabBadge) tabBadge.textContent = activeCount;
+
+        document.getElementById("kpi-avg-score").textContent = `${avgScore}%`;
+        const bestAvgEl = document.getElementById("kpi-best-avg");
+        if (bestAvgEl) bestAvgEl.textContent = `Terbaik: ${bestAvg}%`;
+        const prEl = document.getElementById("kpi-pass-rate");
+        if (prEl) prEl.textContent = `${passRate}%`;
+        const pcEl = document.getElementById("kpi-pass-count");
+        if (pcEl) pcEl.textContent = `${passedGroupsCount} / ${finishedGroups.length} lulus`;
         document.getElementById("kpi-cheating-count").textContent = cheatCount;
       }
 
-      // ===== RENDER VIEW A: TABEL RIWAYAT PENGERJAAN =====
+      renderMonitorActiveView(activeFiltered);
+
       if (listFiltered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">Belum ada data peserta ujian yang cocok dengan filter.</td></tr>`;
       } else {
@@ -8329,8 +9329,11 @@ ${JSON.stringify(payload)}`;
                 <div class="text-[11px] text-gray-500">${escapeHtml(s.studentId)}</div>
               </td>
               <td class="px-4 py-3">
-                <div class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(s.token)}</div>
-                <div class="text-[11px] text-gray-500 truncate max-w-[180px]">${escapeHtml(s.examTitle)}</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(getSessionCategory(s))}</span>
+                  <span class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(s.token)}</span>
+                </div>
+                <div class="text-[11px] text-gray-500 truncate max-w-[190px]">${escapeHtml(s.examTitle)}</div>
               </td>
               <td class="px-4 py-3 text-center whitespace-nowrap">
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${getAttemptBadgeClass(att.attemptNumber)}">
@@ -8346,17 +9349,7 @@ ${JSON.stringify(payload)}`;
                 ${s.submitType && s.submitType !== '-' && s.submitType !== 'Normal' ? `<div class="text-[10px] text-red-600 mt-0.5">${escapeHtml(s.submitType)}</div>` : ''}
               </td>
               <td class="px-4 py-3 text-center">
-                ${s.status === "Mengerjakan" ? `<span class="text-xs text-blue-600 font-semibold jp-text">${escapeHtml(s.currentSessionName || '-')}</span>` : (
-                  s.isMultiSession
-                    ? `<div class="space-y-1 text-[11px]">
-                        <div class="flex items-center justify-center gap-1.5">
-                          <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学科 ${s.gakkaScore ?? '-'}%</span>
-                          <span class="px-1.5 py-0.5 rounded font-bold jp-text ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実技 ${s.jitsugiScore ?? '-'}%</span>
-                        </div>
-                        <div class="text-[10px] font-extrabold ${s.overallPassed ? 'text-[#4e6f24]' : 'text-red-600'}">${s.overallPassed ? '✓ LULUS (総合合格)' : '✗ BELUM LULUS'}</div>
-                      </div>`
-                    : `<div class="font-extrabold text-base text-gray-900">${s.score}%</div>`
-                )}
+                ${renderSessionScoresCompactHtml(s)}
               </td>
               <td class="px-4 py-3 text-center space-y-1">
                 <div>
@@ -8377,25 +9370,124 @@ ${JSON.stringify(payload)}`;
         }).join("");
       }
 
-      // ===== RENDER VIEW B: MAPPING PENILAIAN PER PESERTA =====
-      const filteredGroups = groupSummaries.filter(g => {
-        if (filterExam !== "ALL" && g.examId !== filterExam) return false;
-        if (searchQ) {
-          const hay = normalizeMonitorKey(`${g.studentName} ${g.studentId} ${g.token} ${g.examTitle}`);
-          if (!hay.includes(searchQ)) return false;
-        }
-        return true;
-      });
-
       renderMonitorMappingTable(filteredGroups);
       if (window.lucide) window.lucide.createIcons();
     }
 
+    function renderMonitorActiveView(activeSessions) {
+      const container = document.getElementById("monitor-active-cards");
+      const sumEl = document.getElementById("monitor-active-summary");
+      if (!container) return;
+      if (sumEl) sumEl.textContent = `${activeSessions.length} peserta sedang mengerjakan`;
+
+      if (activeSessions.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-xl border border-dashed border-gray-300 p-10 text-center space-y-2">
+            <i data-lucide="coffee" class="w-9 h-9 text-gray-300 mx-auto"></i>
+            <p class="text-sm font-bold text-gray-600">Tidak ada ujian yang sedang berlangsung saat ini.</p>
+            <p class="text-xs text-gray-400">Halaman ini akan otomatis terisi secara real-time begitu ada siswa yang login dan memulai ujian.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = activeSessions.map(s => {
+        const att = s._attempt || { attemptNumber: 1, totalAttempts: 1 };
+        const totalQ = Number(s.totalQuestions) || 0;
+        const ansCnt = Number(s.answeredCount) || 0;
+        const pct = totalQ > 0 ? Math.min(100, Math.round((ansCnt / totalQ) * 100)) : 0;
+        const elapsed = formatElapsedMinutes(s.startTime);
+        const startClock = s.startTime ? new Date(s.startTime).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-";
+        const hasWarn = (Number(s.violations) || 0) > 0 || (Number(s.aiWarnings) || 0) > 0;
+
+        return `
+          <div class="bg-white rounded-xl border-2 ${hasWarn ? 'border-red-300' : 'border-blue-200'} shadow-sm p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse shrink-0"></span>
+                    <h4 class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(s.studentName)}</h4>
+                  </div>
+                  <p class="text-[11px] text-gray-500 truncate pl-3.5">${escapeHtml(s.studentId)}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${getAttemptBadgeClass(att.attemptNumber)}">
+                  ${escapeHtml(getAttemptOrdinalLabel(att.attemptNumber))}
+                </span>
+              </div>
+
+              <div class="bg-gray-50 rounded-lg p-2.5 border text-xs space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono font-bold text-[#4e6f24]">${escapeHtml(s.token)}</span>
+                  <span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[10px] font-bold jp-text">${escapeHtml(s.currentSessionName || 'Ujian')}</span>
+                </div>
+                <div class="text-[11px] text-gray-600 truncate">${escapeHtml(s.examTitle)}</div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-gray-500 font-semibold">Progres Terjawab</span>
+                  <span class="font-bold text-blue-800">${ansCnt} / ${totalQ} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-blue-600 transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-gray-600 pt-0.5">
+                <span>Mulai <strong>${startClock}</strong> (${elapsed})</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded font-bold ${s.violations > 0 ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}">Pelanggaran ${s.violations || 0}/${s.maxViolations || 3}</span>
+                  ${s.cameraStatus && s.cameraStatus !== 'Nonaktif' ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">📷 ${escapeHtml(s.cameraStatus)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t text-xs">
+              <button type="button" onclick="openSessionLogsModal('${s.id}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg font-bold transition">Log${Array.isArray(s.violationLogs) && s.violationLogs.length > 0 ? ` (${s.violationLogs.length})` : ''}</button>
+              <button type="button" onclick="deleteSession('${s.id}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg font-bold transition">Hapus Sesi</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderMonitorMappingTable(groups) {
+      const analyticsEl = document.getElementById("monitor-mapping-analytics");
       const thead = document.getElementById("monitor-mapping-thead");
       const tbody = document.getElementById("monitor-mapping-tbody");
       const sumEl = document.getElementById("monitor-mapping-summary");
       if (!thead || !tbody) return;
+
+      if (analyticsEl) {
+        const finGroups = groups.filter(g => g.firstFinished);
+        const avgFirst = finGroups.length > 0 ? Math.round(finGroups.reduce((a, g) => a + (Number(g.firstFinished.score) || 0), 0) / finGroups.length) : 0;
+        const avgBest = finGroups.length > 0 ? Math.round(finGroups.reduce((a, g) => a + (Number(g.bestSession?.score) || 0), 0) / finGroups.length) : 0;
+        const deltaClass = avgBest - avgFirst;
+        const passCnt = finGroups.filter(g => g.anyPassed).length;
+        const multiCnt = groups.filter(g => g.totalAttempts >= 2).length;
+        const avgAtt = groups.length > 0 ? (groups.reduce((a, g) => a + g.totalAttempts, 0) / groups.length).toFixed(1) : "0.0";
+
+        analyticsEl.innerHTML = `
+          <div class="bg-white rounded-xl border p-3 shadow-sm">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Rata-rata Ke-1 → Terbaik</div>
+            <div class="text-base font-extrabold text-gray-900 mt-0.5">${avgFirst}% → <span class="text-[#4e6f24]">${avgBest}%</span>
+              ${deltaClass > 0 ? `<span class="text-xs text-emerald-700 font-bold">(+${deltaClass}%)</span>` : ''}
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border p-3 shadow-sm">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Peserta Sudah Lulus</div>
+            <div class="text-base font-extrabold text-[#4e6f24] mt-0.5">${passCnt} / ${finGroups.length} <span class="text-xs text-gray-500 font-semibold">(${finGroups.length ? Math.round((passCnt / finGroups.length) * 100) : 0}%)</span></div>
+          </div>
+          <div class="bg-white rounded-xl border p-3 shadow-sm">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Peserta Mengulang (&ge;2x)</div>
+            <div class="text-base font-extrabold text-sky-700 mt-0.5">${multiCnt} <span class="text-xs text-gray-500 font-semibold">peserta (rata² ${avgAtt}x)</span></div>
+          </div>
+          <div class="bg-white rounded-xl border p-3 shadow-sm">
+            <div class="text-[10px] font-bold uppercase text-gray-500">Sedang Mengerjakan Live</div>
+            <div class="text-base font-extrabold text-blue-700 mt-0.5">${groups.filter(g => g.hasActive).length} <span class="text-xs text-gray-500 font-semibold">peserta aktif</span></div>
+          </div>
+        `;
+      }
 
       const maxAttempts = Math.max(3, ...groups.map(g => g.totalAttempts || 0));
       if (sumEl) sumEl.textContent = `${groups.length} peserta · maks ${maxAttempts} pengerjaan`;
@@ -8444,21 +9536,28 @@ ${JSON.stringify(payload)}`;
             `;
           }
 
-          const passState = s.isMultiSession ? !!s.overallPassed : (Number(s.score) >= 65);
+          const passState = isSessionPassed(s);
           const cardCls = isBest
             ? "border-[#5c822c] bg-[#eef4e6]/70 ring-1 ring-[#5c822c]/40"
             : (passState ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40");
 
-          const scoreDetail = s.isMultiSession
-            ? `<div class="flex items-center justify-center gap-1 text-[10px] jp-text">
-                 <span class="px-1 py-0.5 rounded font-bold ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学 ${s.gakkaScore ?? '-'}%</span>
-                 <span class="px-1 py-0.5 rounded font-bold ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実 ${s.jitsugiScore ?? '-'}%</span>
-               </div>`
-            : `<div class="text-[10px] text-gray-600">${s.correctCount || 0}/${s.totalQuestions || 0} benar</div>`;
+          let scoreDetail = `<div class="text-[10px] text-gray-600">${s.correctCount || 0}/${s.totalQuestions || 0} benar</div>`;
+          if (Array.isArray(s.sectionResults) && s.sectionResults.length >= 2) {
+            scoreDetail = `<div class="flex flex-wrap items-center justify-center gap-1 text-[10px] jp-text">` +
+              s.sectionResults.map(r => {
+                const sn = (getSectionMeta(r.key).shortName || r.name).slice(0, 2);
+                return `<span class="px-1 py-0.2 rounded font-bold ${r.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${escapeHtml(sn)} ${r.score}%</span>`;
+              }).join("") + `</div>`;
+          } else if (s.isMultiSession) {
+            scoreDetail = `<div class="flex items-center justify-center gap-1 text-[10px] jp-text">
+              <span class="px-1 py-0.5 rounded font-bold ${s.gakkaPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">学 ${s.gakkaScore ?? '-'}%</span>
+              <span class="px-1 py-0.5 rounded font-bold ${s.jitsugiPassed ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-700'}">実 ${s.jitsugiScore ?? '-'}%</span>
+            </div>`;
+          }
 
           return `
             <td class="px-3 py-2.5 text-center align-top">
-              <div onclick="openSessionLogsModal('${s.id}')" class="cursor-pointer hover:shadow-md transition inline-block p-2 rounded-lg border min-w-[126px] space-y-1 ${cardCls}" title="Klik untuk melihat log & detail pengawasan">
+              <div onclick="openSessionLogsModal('${s.id}')" class="cursor-pointer hover:shadow-md transition inline-block p-2 rounded-lg border min-w-[130px] space-y-1 ${cardCls}" title="Klik untuk melihat log & detail pengawasan">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-extrabold text-sm ${passState ? 'text-[#4e6f24]' : 'text-red-700'}">${s.score}%</span>
                   ${deltaBadge}
@@ -8490,7 +9589,10 @@ ${JSON.stringify(payload)}`;
               <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">${g.totalAttempts}x Pengerjaan</span>
             </td>
             <td class="px-3 py-3 align-top">
-              <div class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(g.token)}</div>
+              <div class="flex items-center gap-1">
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(g.category)}</span>
+                <span class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(g.token)}</span>
+              </div>
               <div class="text-[11px] text-gray-500 max-w-[160px] truncate">${escapeHtml(g.examTitle)}</div>
             </td>
             ${cellsHtml}
@@ -8569,16 +9671,19 @@ ${JSON.stringify(payload)}`;
 
     function exportMonitorExcel() {
       if (!window.XLSX) return;
+      const filterCat = document.getElementById("monitor-filter-category")?.value || "ALL";
       const filterExam = document.getElementById("monitor-filter-exam")?.value || "ALL";
       const searchQ = normalizeMonitorKey(document.getElementById("monitor-search-student")?.value || "");
       const { annotatedList, groupSummaries } = computeAnnotatedSessions(sessionsList);
 
       const exportList = annotatedList.filter(s => {
+        if (filterCat !== "ALL" && getSessionCategory(s) !== filterCat) return false;
         if (filterExam !== "ALL" && s.examId !== filterExam) return false;
         if (searchQ && !normalizeMonitorKey(`${s.studentName} ${s.studentId} ${s.token} ${s.examTitle}`).includes(searchQ)) return false;
         return true;
       });
       const exportGroups = groupSummaries.filter(g => {
+        if (filterCat !== "ALL" && g.category !== filterCat) return false;
         if (filterExam !== "ALL" && g.examId !== filterExam) return false;
         if (searchQ && !normalizeMonitorKey(`${g.studentName} ${g.studentId} ${g.token} ${g.examTitle}`).includes(searchQ)) return false;
         return true;
@@ -8589,11 +9694,21 @@ ${JSON.stringify(payload)}`;
         return;
       }
 
-      // Sheet 1: Detail Setiap Sesi Pengerjaan (dengan kolom Pengerjaan Ke-1, Ke-2, Ke-3, dst.)
+      const formatSectionsSummary = (s) => {
+        if (Array.isArray(s.sectionResults) && s.sectionResults.length > 0) {
+          return s.sectionResults.map(r => `${r.name}: ${r.score}% (${r.correct}/${r.total} ${r.passed ? 'LULUS' : 'GAGAL'})`).join(" | ");
+        }
+        if (s.isMultiSession) {
+          return `学科: ${s.gakkaScore ?? '-'}% | 実技: ${s.jitsugiScore ?? '-'}%`;
+        }
+        return `${s.correctCount || 0}/${s.totalQuestions || 0}`;
+      };
+
       const detailRows = exportList.map((s, idx) => ({
         No: idx + 1,
         Nama_Peserta: s.studentName,
         ID_Kelas: s.studentId,
+        Kategori: getSessionCategory(s),
         Token: s.token,
         Paket_Ujian: s.examTitle,
         Pengerjaan_Ke: `Ke-${s._attempt.attemptNumber}`,
@@ -8602,31 +9717,25 @@ ${JSON.stringify(payload)}`;
         Selisih_dr_Sebelumnya: s._attempt.scoreDelta !== null
           ? (s._attempt.scoreDelta > 0 ? `+${s._attempt.scoreDelta}%` : `${s._attempt.scoreDelta}%`)
           : "-",
-        Mode_Sesi: s.isMultiSession ? "2 Sesi (学科 & 実技)" : "1 Sesi",
         Status: s.status,
         Keterangan_Submit: s.submitType,
-        Skor_Gakka_学科: s.gakkaScore !== undefined ? `${s.gakkaScore}%` : "-",
-        Benar_Gakka: s.gakkaTotal !== undefined ? `${s.gakkaCorrect}/${s.gakkaTotal}` : "-",
-        Status_Gakka: s.gakkaPassed !== undefined ? (s.gakkaPassed ? "LULUS" : "GAGAL") : "-",
-        Skor_Jitsugi_実技: s.jitsugiScore !== undefined ? `${s.jitsugiScore}%` : "-",
-        Benar_Jitsugi: s.jitsugiTotal !== undefined ? `${s.jitsugiCorrect}/${s.jitsugiTotal}` : "-",
-        Status_Jitsugi: s.jitsugiPassed !== undefined ? (s.jitsugiPassed ? "LULUS" : "GAGAL") : "-",
+        Rincian_Sesi: formatSectionsSummary(s),
         Total_Benar: `${s.correctCount || 0}/${s.totalQuestions || 0}`,
-        Skor_Rata2_Akhir: `${s.score || 0}%`,
-        Kelulusan_Akhir: s.status === "Mengerjakan" ? "Sedang Ujian" : (s.overallPassed ? "LULUS" : "BELUM LULUS"),
+        Skor_Akhir: `${s.score || 0}%`,
+        Kelulusan_Akhir: s.status === "Mengerjakan" ? "Sedang Ujian" : (isSessionPassed(s) ? "LULUS" : "BELUM LULUS"),
         Pelanggaran_Tab: `${s.violations || 0}/${s.maxViolations || 3}`,
         Peringatan_AI_Kamera: s.aiWarnings || 0,
         Status_Kamera: s.cameraStatus || "Nonaktif",
         Waktu_Mulai: s.startTime ? new Date(s.startTime).toLocaleString("id-ID") : "-"
       }));
 
-      // Sheet 2: Mapping Penilaian Horizontal per Peserta (Ke-1 | Ke-2 | Ke-3 | ... | Terbaik & Tren)
       const maxAtt = Math.max(3, ...exportGroups.map(g => g.totalAttempts || 0));
       const mappingRows = exportGroups.map((g, idx) => {
         const row = {
           No: idx + 1,
           Nama_Peserta: g.studentName,
           ID_Kelas: g.studentId,
+          Kategori: g.category,
           Token: g.token,
           Paket_Ujian: g.examTitle,
           Total_Pengerjaan: g.totalAttempts
@@ -8642,9 +9751,7 @@ ${JSON.stringify(payload)}`;
             row[`Pengerjaan_${n}_Detail`] = s.currentSessionName || "Sedang Ujian";
           } else {
             row[`Pengerjaan_${n}_Skor`] = `${s.score}%`;
-            row[`Pengerjaan_${n}_Detail`] = s.isMultiSession
-              ? `学科 ${s.gakkaScore ?? '-'}% | 実技 ${s.jitsugiScore ?? '-'}% (${s.overallPassed ? 'LULUS' : 'BELUM'})`
-              : `${s.correctCount || 0}/${s.totalQuestions || 0} (${s.overallPassed ? 'LULUS' : 'BELUM'})`;
+            row[`Pengerjaan_${n}_Detail`] = formatSectionsSummary(s);
           }
         }
         row.Skor_Terbaik = g.bestSession ? `${g.bestSession.score}%` : "-";
@@ -8656,13 +9763,28 @@ ${JSON.stringify(payload)}`;
         return row;
       });
 
+      const activeRows = exportList.filter(s => s.status === "Mengerjakan").map((s, idx) => ({
+        No: idx + 1,
+        Nama_Peserta: s.studentName,
+        ID_Kelas: s.studentId,
+        Kategori: getSessionCategory(s),
+        Token: s.token,
+        Paket_Ujian: s.examTitle,
+        Pengerjaan_Ke: `Ke-${s._attempt.attemptNumber}`,
+        Sesi_Aktif: s.currentSessionName || "-",
+        Terjawab: `${s.answeredCount || 0}/${s.totalQuestions || 0}`,
+        Pelanggaran: `${s.violations || 0}/${s.maxViolations || 3}`,
+        Waktu_Mulai: s.startTime ? new Date(s.startTime).toLocaleString("id-ID") : "-"
+      }));
+
       const wb = window.XLSX.utils.book_new();
-      const wsMap = window.XLSX.utils.json_to_sheet(mappingRows);
-      const wsDetail = window.XLSX.utils.json_to_sheet(detailRows);
-      window.XLSX.utils.book_append_sheet(wb, wsMap, "Mapping_Penilaian");
-      window.XLSX.utils.book_append_sheet(wb, wsDetail, "Detail_Riwayat_Sesi");
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(mappingRows), "Mapping_Penilaian");
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(detailRows), "Detail_Riwayat_Sesi");
+      if (activeRows.length > 0) {
+        window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(activeRows), "Sedang_Dikerjakan");
+      }
       window.XLSX.writeFile(wb, `Mapping_Rekap_Nilai_CBT_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast("Excel berisi 2 sheet (Mapping_Penilaian & Detail_Riwayat_Sesi) berhasil diunduh!", "success");
+      showToast("Excel rekap & mapping penilaian berhasil diunduh!", "success");
     }
 
     // ==================== OFFICIAL JFT / SSW PASSING CERTIFICATE & INKAN ENGINE ====================
@@ -8790,7 +9912,21 @@ ${JSON.stringify(payload)}`;
       }
     }
 
-    function isSessionEligibleForCertificate(s) {
+    function getEffectiveCertPolicy() {
+      if (appSettings.certPolicy && ["package", "always_on", "always_off"].includes(appSettings.certPolicy)) {
+        return appSettings.certPolicy;
+      }
+      return appSettings.certEnabled === false ? "always_off" : "package";
+    }
+
+    function canExamIssueCertificate(exam) {
+      const policy = getEffectiveCertPolicy();
+      if (policy === "always_off") return false;
+      if (policy === "always_on") return true;
+      return !!(exam && exam.issueCertificate === true);
+    }
+
+    function isSessionPassed(s) {
       if (!s || s.status === "Mengerjakan") return false;
       if (s.overallPassed === true) return true;
       if (s.overallPassed === false) return false;
@@ -8800,6 +9936,87 @@ ${JSON.stringify(payload)}`;
       const ex = examsList.find(e => e.id === s.examId);
       const kkm = Number(s.kkm) || Number(ex && ex.kkm) || 65;
       return (Number(s.score) || 0) >= kkm;
+    }
+
+    function isSessionEligibleForCertificate(s) {
+      if (!isSessionPassed(s)) return false;
+      const policy = getEffectiveCertPolicy();
+      if (policy === "always_off") return false;
+      if (policy === "always_on") return true;
+      // Mode "package": hormati status sertifikat sesi/paket uji
+      if (s.certificateAllowed === false) return false;
+      if (s.certificateAllowed === true) return true;
+      const ex = examsList.find(e => e.id === s.examId);
+      return !!(ex && ex.issueCertificate === true);
+    }
+
+    function updateSettingsCertPolicyUI() {
+      const sel = document.getElementById("set-cert-policy");
+      const desc = document.getElementById("set-cert-policy-desc");
+      const panel = document.getElementById("set-cert-packages-panel");
+      if (!sel) return;
+      const val = sel.value || "package";
+      if (desc) {
+        if (val === "package") {
+          desc.textContent = "Hanya paket / sesi uji yang dicentang di bawah (atau di tab Paket & Token) yang akan menerbitkan sertifikat kelulusan bagi peserta yang lulus (合格).";
+        } else if (val === "always_on") {
+          desc.textContent = "Mode Global Aktif: seluruh paket ujian akan otomatis menerbitkan sertifikat bagi setiap peserta yang lulus (合格).";
+        } else {
+          desc.textContent = "Mode Global Nonaktif: penerbitan sertifikat dimatikan sepenuhnya untuk seluruh sesi ujian.";
+        }
+      }
+      if (panel) {
+        panel.classList.toggle("opacity-50", val !== "package");
+        panel.classList.toggle("pointer-events-none", val !== "package");
+      }
+    }
+
+    function renderSettingsCertPackagesList() {
+      const container = document.getElementById("settings-cert-packages-list");
+      if (!container) return;
+      if (!Array.isArray(examsList) || examsList.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-gray-400 italic p-2">Belum ada paket ujian.</div>`;
+        return;
+      }
+      container.innerHTML = examsList.map(ex => {
+        const isOn = ex.issueCertificate === true;
+        return `
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-pointer transition ${
+            isOn ? 'bg-amber-50/90 border-amber-300' : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+          }">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${isOn ? 'checked' : ''} onchange="toggleExamCertificate('${ex.id}', this.checked)" class="w-4 h-4 accent-[#5c822c] shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-gray-900 truncate">${escapeHtml(ex.title)}</div>
+                <div class="text-[10px] font-mono text-gray-500">${escapeHtml(ex.token)} · ${escapeHtml(ex.category || 'SSW')}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+              isOn ? 'bg-[#5c822c] text-white' : 'bg-gray-200 text-gray-600'
+            }">${isOn ? 'Aktif' : 'Nonaktif'}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    async function toggleExamCertificate(examId, explicitState = null) {
+      const ex = examsList.find(e => e.id === examId);
+      if (!ex) return;
+      const nextVal = explicitState !== null ? !!explicitState : !(ex.issueCertificate === true);
+      await saveExamMetadataToDB(ex.id, { issueCertificate: nextVal });
+      renderAdminExams();
+      renderSettingsCertPackagesList();
+      renderMonitorTable();
+      showToast(`Sertifikat untuk "${ex.title}" ${nextVal ? 'DIAKTIFKAN' : 'DINONAKTIFKAN'}.`, nextVal ? "success" : "info");
+    }
+
+    async function setAllPackagesCertificate(enableAll) {
+      if (!Array.isArray(examsList) || examsList.length === 0) return;
+      await Promise.all(examsList.map(ex => saveExamMetadataToDB(ex.id, { issueCertificate: !!enableAll })));
+      renderAdminExams();
+      renderSettingsCertPackagesList();
+      renderMonitorTable();
+      showToast(`Sertifikat pada semua paket (${examsList.length}) telah ${enableAll ? 'diaktifkan' : 'dinonaktifkan'}.`, enableAll ? "success" : "info");
     }
 
     function buildCertificateDataFromSession(s) {
@@ -9394,8 +10611,8 @@ ${JSON.stringify(payload)}`;
       // 6. Score Breakdown Table
       const scY = infoY + infoH + 26;
       const scW = W - 184;
-      const scHeadH = 48;
-      const scRowH = 50;
+      const scHeadH = 44;
+      const scRowH = data.sections.length >= 4 ? 38 : (data.sections.length === 3 ? 44 : 50);
 
       ctx.fillStyle = t.headerBg;
       ctx.fillRect(infoX, scY, scW, scHeadH);
@@ -9455,7 +10672,7 @@ ${JSON.stringify(payload)}`;
       const afterTableY = scY + scHeadH + data.sections.length * scRowH;
 
       // 7. Formal Attestation Paragraph
-      const attY = Math.max(afterTableY + 46, 822);
+      const attY = Math.min(862, Math.max(afterTableY + 34, 816));
       ctx.textAlign = "center";
       ctx.fillStyle = t.titleColor;
       ctx.font = "700 22px 'Noto Serif JP', serif";
@@ -9591,7 +10808,8 @@ ${JSON.stringify(payload)}`;
         proctorSensitivity: document.getElementById("set-ai-sensitivity").value,
         proctorAction: document.getElementById("set-ai-action").value,
         captureViolationSnapshot: document.getElementById("set-capture-snapshot").checked,
-        certEnabled: document.getElementById("set-cert-enabled").checked,
+        certPolicy: document.getElementById("set-cert-policy").value || "package",
+        certEnabled: (document.getElementById("set-cert-policy").value || "package") !== "always_off",
         certInkanText: document.getElementById("set-cert-inkan").value.trim() || "ユスフ",
         certTheme: document.getElementById("set-cert-theme").value || "classic_jp",
         certInkanColor: document.getElementById("set-cert-stamp-color").value || "auto",
@@ -9599,6 +10817,8 @@ ${JSON.stringify(payload)}`;
         certSignerTitle: document.getElementById("set-cert-title").value.trim() || "指導責任者 · Pengajar Utama Nara Academy"
       };
       await saveSettingsToDB(newSettings);
+      renderAdminExams();
+      renderMonitorTable();
       showToast("Semua pengaturan sistem & proctoring berhasil disimpan ke Cloud!", "success");
     });
 
@@ -9678,6 +10898,17 @@ ${JSON.stringify(payload)}`;
       removeImportItem,
       clearImportPreview,
       saveImportedQuestions,
+      renderAdminExams,
+      setAdminExamCategory,
+      selectAdminExam,
+      openImportForExam,
+      toggleExamActiveQuick,
+      onExamCategoryModalChange,
+      handleAudioUpload,
+      handleVideoUpload,
+      updateMediaEditorPreview,
+      setImportItemSection,
+      onMonitorCategoryChange,
       setMonitorViewMode,
       renderMonitorTable,
       openSessionLogsModal,
@@ -9693,6 +10924,9 @@ ${JSON.stringify(payload)}`;
       toggleUserReviewVisibility,
       toggleReviewExplanationsOnly,
       updateSettingsInkanPreview,
+      updateSettingsCertPolicyUI,
+      toggleExamCertificate,
+      setAllPackagesCertificate,
       openActiveResultCertificate,
       openCertificateForSession,
       previewSampleCertificate,
