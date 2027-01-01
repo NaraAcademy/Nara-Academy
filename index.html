@@ -1004,11 +1004,16 @@
           </button>
         </div>
 
-        <!-- Category Tabs (SSW sendiri, JFT sendiri, JLPT, Kosakata, Lainnya) + Search -->
+        <!-- Category Tabs (Dapat diubah nama & ditambah sesuai kebutuhan, mis. SSW Otomotif, SSW Manufaktur, JFT) + Search -->
         <div class="bg-white p-3.5 rounded-xl shadow-sm border space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <div id="admin-exam-cat-tabs" class="flex flex-wrap items-center gap-1.5"></div>
-            <div class="relative w-full sm:w-64">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <div id="admin-exam-cat-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+              <button type="button" onclick="openCategoryManagerModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1 transition" title="Ubah nama kategori (mis. SSW Otomotif) atau tambah kategori baru (mis. SSW Manufaktur)">
+                <i data-lucide="tags" class="w-3.5 h-3.5"></i> Kelola Kategori
+              </button>
+            </div>
+            <div class="relative w-full sm:w-64 shrink-0">
               <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <input type="text" id="admin-exam-search" oninput="renderAdminExams()" placeholder="Cari judul / token / bidang..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
             </div>
@@ -1047,7 +1052,7 @@
         <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-1 min-w-[240px]">
             <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Pilih Paket:</label>
-            <select id="bank-exam-select" onchange="renderBankQuestions()" class="flex-1 max-w-md px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
+            <select id="bank-exam-select" onchange="renderBankQuestions()" class="flex-1 min-w-0 max-w-md truncate px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
           </div>
           <button type="button" onclick="openQuestionModal()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-sm font-bold rounded-lg shadow flex items-center gap-1.5 transition">
             <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal Manual
@@ -1064,7 +1069,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
             <div class="lg:col-span-5 flex items-center gap-2.5">
               <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Paket Ujian:</label>
-              <select id="pembahasan-exam-select" onchange="onPembahasanExamChange()" class="flex-1 px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
+              <select id="pembahasan-exam-select" onchange="onPembahasanExamChange()" class="flex-1 min-w-0 w-full truncate px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
             </div>
             <div class="lg:col-span-4 relative">
               <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1144,7 +1149,7 @@
         <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-1 min-w-[240px]">
             <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Target Paket Ujian:</label>
-            <select id="import-exam-select" class="flex-1 max-w-md px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
+            <select id="import-exam-select" class="flex-1 min-w-0 max-w-md truncate px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#5c822c] outline-none"></select>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-lg flex items-center gap-1.5 transition">
@@ -1465,27 +1470,22 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t">
-            <div class="sm:col-span-3 flex items-center gap-1.5">
-              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Kategori:</label>
-              <select id="monitor-filter-category" onchange="onMonitorCategoryChange()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-2.5 border-t">
+            <div class="lg:col-span-3 min-w-0">
+              <label for="monitor-filter-category" class="block text-[11px] font-bold text-gray-600 mb-1">Kategori</label>
+              <select id="monitor-filter-category" onchange="onMonitorCategoryChange()" class="w-full min-w-0 max-w-full truncate px-2.5 py-2 border rounded-lg text-xs font-medium bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
                 <option value="ALL">Semua Kategori</option>
-                <option value="SSW">SSW (Tokutei Ginou)</option>
-                <option value="JFT-Basic">JFT-Basic</option>
-                <option value="JLPT">JLPT</option>
-                <option value="Kosakata">Kosakata / Latihan</option>
-                <option value="Lainnya">Lainnya</option>
               </select>
             </div>
-            <div class="sm:col-span-3 flex items-center gap-1.5">
-              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Paket:</label>
-              <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+            <div class="lg:col-span-4 min-w-0">
+              <label for="monitor-filter-exam" class="block text-[11px] font-bold text-gray-600 mb-1">Paket Ujian</label>
+              <select id="monitor-filter-exam" onchange="renderMonitorTable()" class="w-full min-w-0 max-w-full truncate px-2.5 py-2 border rounded-lg text-xs font-medium bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
                 <option value="ALL">Semua Paket Ujian</option>
               </select>
             </div>
-            <div class="sm:col-span-3 flex items-center gap-1.5">
-              <label class="text-xs font-bold text-gray-600 whitespace-nowrap">Pengerjaan:</label>
-              <select id="monitor-filter-attempt" onchange="renderMonitorTable()" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-[#5c822c]">
+            <div class="lg:col-span-3 min-w-0">
+              <label for="monitor-filter-attempt" class="block text-[11px] font-bold text-gray-600 mb-1">Pengerjaan / Status</label>
+              <select id="monitor-filter-attempt" onchange="renderMonitorTable()" class="w-full min-w-0 max-w-full truncate px-2.5 py-2 border rounded-lg text-xs font-medium bg-white outline-none focus:ring-2 focus:ring-[#5c822c]">
                 <option value="ALL">Semua Pengerjaan</option>
                 <option value="ACTIVE">Sedang Dikerjakan (Live)</option>
                 <option value="PASSED">Selesai — Lulus (合格)</option>
@@ -1498,9 +1498,12 @@
                 <option value="BEST">Skor Terbaik per Peserta</option>
               </select>
             </div>
-            <div class="sm:col-span-3 relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="monitor-search-student" oninput="renderMonitorTable()" placeholder="Cari nama / kelas / token..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#5c822c]" />
+            <div class="lg:col-span-2 min-w-0">
+              <label for="monitor-search-student" class="block text-[11px] font-bold text-gray-600 mb-1">Cari Peserta</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="monitor-search-student" oninput="renderMonitorTable()" placeholder="Nama / kelas / token..." class="w-full min-w-0 pl-8 pr-2.5 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+              </div>
             </div>
           </div>
         </div>
@@ -1932,6 +1935,72 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: KELOLA KATEGORI PAKET UJIAN ==================== -->
+  <div id="modal-category-manager" class="fixed inset-0 z-[88] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div class="bg-[#5c822c] text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="tags" class="w-5 h-5"></i> Kelola Kategori Paket Ujian
+          </h3>
+          <p class="text-[11px] text-green-100">Ubah nama SSW sesuai bidang (mis. SSW Otomotif) atau tambah kategori baru (mis. SSW Manufaktur).</p>
+        </div>
+        <button type="button" onclick="closeCategoryManagerModal()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Tambah Kategori Baru -->
+        <div class="bg-[#eef4e6]/80 border border-[#cde0b5] rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-extrabold text-[#3f5b1c] uppercase tracking-wide flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-[#5c822c]"></i> Tambah Kategori Baru
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-5">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Nama Kategori</label>
+              <input type="text" id="new-cat-name" placeholder="Contoh: SSW Manufaktur" class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Prefix Token</label>
+              <input type="text" id="new-cat-prefix" placeholder="MFG" maxlength="8" class="w-full px-2.5 py-2 border rounded-lg text-xs font-mono uppercase bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Deteksi Sesi</label>
+              <select id="new-cat-session-mode" class="w-full px-2.5 py-2 border rounded-lg text-xs bg-white outline-none">
+                <option value="ssw">SSW (2 Sesi: 学科/実技)</option>
+                <option value="jft">JFT / JLPT (4 Sesi)</option>
+                <option value="auto">Otomatis</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="button" onclick="addCustomExamCategory()" class="w-full py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shadow transition">
+                + Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Kategori Aktif (Editable Inline) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-gray-700">Daftar Kategori Tersimpan (Klik Ubah lalu Simpan):</h4>
+            <span class="text-[11px] text-gray-500">Paket yang sudah ada otomatis mengikuti nama baru.</span>
+          </div>
+          <div id="category-manager-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-gray-50 border-t flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-gray-500">Tersinkron otomatis ke Cloud Firestore &amp; menu Monitoring.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeCategoryManagerModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold rounded-lg">Tutup</button>
+          <button type="button" onclick="saveCategoryManagerChanges()" class="px-5 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5 transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Perubahan Kategori
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: TAMBAH / EDIT PAKET UJIAN ==================== -->
   <div id="modal-exam-editor" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
@@ -1946,14 +2015,14 @@
           <input type="text" id="edit-exam-title" required placeholder="Contoh: Kisi-kisi CBT SSW 物流倉庫 · Paket 1" class="w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-[#5c822c]" />
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Kategori</label>
-            <select id="edit-exam-category" onchange="onExamCategoryModalChange()" class="w-full px-3 py-2 border rounded-lg">
+          <div class="min-w-0">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label for="edit-exam-category" class="block text-xs font-bold text-gray-700">Kategori</label>
+              <button type="button" onclick="openCategoryManagerModal()" class="text-[11px] font-bold text-[#5c822c] hover:underline">+ Kelola / Tambah</button>
+            </div>
+            <select id="edit-exam-category" onchange="onExamCategoryModalChange()" class="w-full min-w-0 truncate px-3 py-2 border rounded-lg bg-white">
               <option value="SSW">SSW (Tokutei Ginou)</option>
-              <option value="JFT-Basic">JFT-Basic A2 (4 Sesi)</option>
-              <option value="JLPT">JLPT (N5–N1)</option>
-              <option value="Kosakata">Kosakata / Latihan Harian</option>
-              <option value="Lainnya">Lainnya</option>
+              <option value="JFT-Basic">JFT-Basic</option>
             </select>
           </div>
           <div>
@@ -2225,8 +2294,16 @@
       </svg>`;
 
     // ==================== DEFAULT DATA ====================
+    const DEFAULT_EXAM_CATEGORIES = [
+      { id: "SSW", name: "SSW (Tokutei Ginou)", prefix: "SSW", sessionMode: "ssw" },
+      { id: "JFT-Basic", name: "JFT-Basic", prefix: "JFT", sessionMode: "jft" },
+      { id: "JLPT", name: "JLPT", prefix: "JLPT", sessionMode: "jft" },
+      { id: "Kosakata", name: "Kosakata / Latihan", prefix: "VOC", sessionMode: "auto" }
+    ];
+
     const DEFAULT_SETTINGS = {
       orgName: "Nara Academy",
+      examCategories: DEFAULT_EXAM_CATEGORIES.map(c => ({ ...c })),
       teacherPin: "123456",
       preventDuplicateAttempt: false,
       requireFullscreenToStart: false,
@@ -3555,6 +3632,12 @@
         renderSettingsCertPackagesList();
         updateSettingsInkanPreview();
       }
+      populateCategorySelects();
+      if (!document.getElementById("view-teacher")?.classList.contains("hidden")) {
+        if (!document.getElementById("admin-panel-exams")?.classList.contains("hidden")) {
+          renderAdminExams();
+        }
+      }
     }
 
     function resetSystemSettingsDefault() {
@@ -3567,7 +3650,8 @@
           const resetObj = {
             ...DEFAULT_SETTINGS,
             orgName: appSettings.orgName || DEFAULT_SETTINGS.orgName,
-            teacherPin: appSettings.teacherPin || DEFAULT_SETTINGS.teacherPin
+            teacherPin: appSettings.teacherPin || DEFAULT_SETTINGS.teacherPin,
+            examCategories: getExamCategories()
           };
           await saveSettingsToDB(resetObj);
           showToast("Pengaturan berhasil dikembalikan ke default.", "info");
@@ -3815,8 +3899,12 @@
 
     function isJftContext(examOrCategory) {
       if (!examOrCategory) return false;
+      const rawCat = typeof examOrCategory === "string" ? examOrCategory : (examOrCategory.category || "");
+      const catObj = typeof getExamCategoryObj === "function" ? getExamCategoryObj(rawCat) : null;
+      if (catObj && catObj.sessionMode === "jft") return true;
+      if (catObj && catObj.sessionMode === "ssw") return false;
       if (typeof examOrCategory === "string") return /jft/i.test(examOrCategory);
-      return /jft/i.test(`${examOrCategory.category || ""} ${examOrCategory.title || ""} ${examOrCategory.token || ""}`);
+      return /jft/i.test(`${catObj ? catObj.name : rawCat} ${examOrCategory.title || ""} ${examOrCategory.token || ""}`);
     }
 
     function detectQuestionSection(q, examOrCategory = null) {
@@ -3986,7 +4074,7 @@
       pendingExam = foundExam;
 
       // Populate Confirm Screen
-      document.getElementById("confirm-category-badge").textContent = `${foundExam.category} · ${foundExam.field || ''}`;
+      document.getElementById("confirm-category-badge").textContent = `${getExamCategoryName(foundExam.category)} · ${foundExam.field || ''}`;
       const confirmCertBadge = document.getElementById("confirm-cert-badge");
       if (confirmCertBadge) confirmCertBadge.classList.toggle("hidden", !canExamIssueCertificate(foundExam));
       document.getElementById("confirm-exam-title").textContent = foundExam.title;
@@ -5956,13 +6044,242 @@
     let adminExamCategoryFilter = "ALL";
     let selectedAdminExamId = null;
 
+    function getExamCategories() {
+      const base = (Array.isArray(appSettings.examCategories) && appSettings.examCategories.length > 0)
+        ? appSettings.examCategories
+        : DEFAULT_EXAM_CATEGORIES;
+      const list = [];
+      const seenIds = new Set();
+      base.forEach(c => {
+        if (!c || !c.id) return;
+        const id = String(c.id).trim();
+        if (!id || seenIds.has(id)) return;
+        seenIds.add(id);
+        list.push({
+          id,
+          name: String(c.name || id).trim(),
+          prefix: String(c.prefix || id.slice(0, 4)).toUpperCase().replace(/[^A-Z0-9-]/g, "") || "CBT",
+          sessionMode: ["ssw", "jft", "auto"].includes(c.sessionMode) ? c.sessionMode : (/jft|jlpt/i.test(id + " " + (c.name || "")) ? "jft" : (/ssw/i.test(id + " " + (c.name || "")) ? "ssw" : "auto"))
+        });
+      });
+      // Pastikan kategori apapun yang sudah dipakai paket tidak hilang
+      (examsList || []).forEach(ex => {
+        const raw = String(ex && ex.category ? ex.category : "SSW").trim();
+        if (!raw || seenIds.has(raw)) return;
+        // Cek apakah cocok dengan ID / nama yang sudah ada
+        const matched = list.find(c => c.id.toLowerCase() === raw.toLowerCase() || c.name.toLowerCase() === raw.toLowerCase());
+        if (!matched) {
+          seenIds.add(raw);
+          list.push({
+            id: raw,
+            name: raw,
+            prefix: raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) || "CBT",
+            sessionMode: /jft|jlpt/i.test(raw) ? "jft" : (/ssw/i.test(raw) ? "ssw" : "auto")
+          });
+        }
+      });
+      return list;
+    }
+
+    function getExamCategoryObj(rawCat) {
+      const cats = getExamCategories();
+      const s = String(rawCat || "").trim();
+      if (!s) return cats[0] || DEFAULT_EXAM_CATEGORIES[0];
+      const exact = cats.find(c => c.id === s || c.id.toLowerCase() === s.toLowerCase());
+      if (exact) return exact;
+      const byName = cats.find(c => c.name.toLowerCase() === s.toLowerCase());
+      if (byName) return byName;
+      if (/^ssw/i.test(s)) return cats.find(c => c.id === "SSW") || cats[0];
+      if (/^jft/i.test(s)) return cats.find(c => c.id === "JFT-Basic") || cats[0];
+      if (/^jlpt/i.test(s)) return cats.find(c => c.id === "JLPT") || cats[0];
+      if (/kosakata|vocab|latihan|goi/i.test(s)) return cats.find(c => c.id === "Kosakata") || cats[0];
+      return { id: s, name: s, prefix: "CBT", sessionMode: "auto" };
+    }
+
     function normalizeExamCategory(cat) {
-      const s = String(cat || "").trim();
-      if (/^ssw/i.test(s)) return "SSW";
-      if (/^jft/i.test(s)) return "JFT-Basic";
-      if (/^jlpt/i.test(s)) return "JLPT";
-      if (/kosakata|vocab|latihan|goi/i.test(s)) return "Kosakata";
-      return "Lainnya";
+      return getExamCategoryObj(cat).id;
+    }
+
+    function getExamCategoryName(cat) {
+      return getExamCategoryObj(cat).name;
+    }
+
+    function populateCategorySelects() {
+      const cats = getExamCategories();
+      const editSel = document.getElementById("edit-exam-category");
+      if (editSel) {
+        const prev = editSel.value;
+        editSel.innerHTML = cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+        if (prev && cats.some(c => c.id === prev)) editSel.value = prev;
+      }
+      const monCatSel = document.getElementById("monitor-filter-category");
+      if (monCatSel) {
+        const prevMon = monCatSel.value || "ALL";
+        monCatSel.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+          cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+        monCatSel.value = (prevMon === "ALL" || cats.some(c => c.id === prevMon)) ? prevMon : "ALL";
+      }
+    }
+
+    function openCategoryManagerModal() {
+      renderCategoryManagerList();
+      const modal = document.getElementById("modal-category-manager");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeCategoryManagerModal() {
+      const modal = document.getElementById("modal-category-manager");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function renderCategoryManagerList() {
+      const container = document.getElementById("category-manager-list");
+      if (!container) return;
+      const cats = getExamCategories();
+      container.innerHTML = cats.map((c, idx) => {
+        const pkgCount = examsList.filter(ex => normalizeExamCategory(ex.category) === c.id).length;
+        return `
+          <div class="cat-mgr-row bg-gray-50 border border-gray-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center" data-cat-id="${escapeHtml(c.id)}">
+            <div class="sm:col-span-5">
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="text-[10px] font-bold text-gray-500 uppercase">Nama Kategori</label>
+                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#eef4e6] text-[#4e6f24]">${pkgCount} Paket</span>
+              </div>
+              <input type="text" class="cat-input-name w-full px-2.5 py-1.5 border rounded-lg text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" value="${escapeHtml(c.name)}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Prefix</label>
+              <input type="text" class="cat-input-prefix w-full px-2 py-1.5 border rounded-lg text-xs font-mono uppercase bg-white outline-none focus:ring-2 focus:ring-[#5c822c]" value="${escapeHtml(c.prefix)}" maxlength="8" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Deteksi Sesi</label>
+              <select class="cat-input-mode w-full px-2 py-1.5 border rounded-lg text-xs bg-white outline-none">
+                <option value="ssw" ${c.sessionMode === 'ssw' ? 'selected' : ''}>SSW (2 Sesi)</option>
+                <option value="jft" ${c.sessionMode === 'jft' ? 'selected' : ''}>JFT / JLPT (4 Sesi)</option>
+                <option value="auto" ${c.sessionMode === 'auto' ? 'selected' : ''}>Otomatis</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex justify-end pt-3 sm:pt-4">
+              <button type="button" onclick="deleteCustomExamCategory('${escapeHtml(c.id)}')" ${cats.length <= 1 ? 'disabled' : ''} class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 disabled:opacity-40 text-red-700 border border-red-200 rounded-lg text-xs font-bold transition" title="Hapus kategori ini">
+                Hapus
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function addCustomExamCategory() {
+      const nameInput = document.getElementById("new-cat-name");
+      const prefixInput = document.getElementById("new-cat-prefix");
+      const modeInput = document.getElementById("new-cat-session-mode");
+      const name = (nameInput?.value || "").trim();
+      if (!name) {
+        showToast("Masukkan nama kategori terlebih dahulu (contoh: SSW Manufaktur).", "warning");
+        nameInput?.focus();
+        return;
+      }
+      const cats = getExamCategories();
+      if (cats.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+        showToast(`Kategori "${name}" sudah ada.`, "warning");
+        return;
+      }
+      const rawPref = (prefixInput?.value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const prefix = rawPref || name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) || "CBT";
+      const sessionMode = modeInput?.value || "ssw";
+      const newId = `cat-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+
+      const nextCats = [...cats, { id: newId, name, prefix, sessionMode }];
+      await saveSettingsToDB({ ...appSettings, examCategories: nextCats });
+      if (nameInput) nameInput.value = "";
+      if (prefixInput) prefixInput.value = "";
+      renderCategoryManagerList();
+      populateCategorySelects();
+      renderAdminExams();
+      renderMonitorTable();
+      // Jika modal edit paket sedang terbuka, langsung pilih kategori baru tersebut
+      const examModal = document.getElementById("modal-exam-editor");
+      if (examModal && !examModal.classList.contains("hidden")) {
+        const sel = document.getElementById("edit-exam-category");
+        if (sel) {
+          sel.value = newId;
+          onExamCategoryModalChange();
+        }
+      }
+      showToast(`Kategori "${name}" berhasil ditambahkan!`, "success");
+    }
+
+    async function saveCategoryManagerChanges() {
+      const rows = Array.from(document.querySelectorAll("#category-manager-list .cat-mgr-row"));
+      if (rows.length === 0) return;
+      const updated = [];
+      for (const row of rows) {
+        const id = row.getAttribute("data-cat-id");
+        const name = (row.querySelector(".cat-input-name")?.value || "").trim();
+        const rawPref = (row.querySelector(".cat-input-prefix")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+        const sessionMode = row.querySelector(".cat-input-mode")?.value || "auto";
+        if (!name) {
+          showToast("Nama kategori tidak boleh kosong.", "warning");
+          return;
+        }
+        updated.push({
+          id,
+          name,
+          prefix: rawPref || "CBT",
+          sessionMode
+        });
+      }
+      await saveSettingsToDB({ ...appSettings, examCategories: updated });
+      populateCategorySelects();
+      renderAdminExams();
+      renderMonitorTable();
+      closeCategoryManagerModal();
+      showToast("Perubahan nama & pengaturan kategori tersimpan ke Cloud!", "success");
+    }
+
+    async function deleteCustomExamCategory(catId) {
+      const cats = getExamCategories();
+      if (cats.length <= 1) {
+        showToast("Minimal harus menyisakan 1 kategori.", "warning");
+        return;
+      }
+      const target = cats.find(c => c.id === catId);
+      if (!target) return;
+      const affectedExams = examsList.filter(ex => normalizeExamCategory(ex.category) === catId);
+      const fallbackCat = cats.find(c => c.id !== catId);
+
+      const confirmMsg = affectedExams.length > 0
+        ? `<p>Kategori <strong>${escapeHtml(target.name)}</strong> masih memiliki <strong>${affectedExams.length} paket ujian</strong>. Jika dihapus, paket tersebut akan dipindahkan otomatis ke kategori <strong>${escapeHtml(fallbackCat.name)}</strong>.</p>`
+        : `<p>Yakin ingin menghapus kategori <strong>${escapeHtml(target.name)}</strong>?</p>`;
+
+      showCustomModal({
+        title: "Hapus Kategori?",
+        bodyHtml: confirmMsg,
+        confirmText: "Ya, Hapus",
+        cancelText: "Batal",
+        danger: true,
+        onConfirm: async () => {
+          if (affectedExams.length > 0 && fallbackCat) {
+            await Promise.all(affectedExams.map(ex => saveExamMetadataToDB(ex.id, { category: fallbackCat.id })));
+          }
+          const nextCats = cats.filter(c => c.id !== catId);
+          if (adminExamCategoryFilter === catId) adminExamCategoryFilter = "ALL";
+          await saveSettingsToDB({ ...appSettings, examCategories: nextCats });
+          renderCategoryManagerList();
+          populateCategorySelects();
+          renderAdminExams();
+          renderMonitorTable();
+          showToast(`Kategori "${target.name}" dihapus.`, "info");
+        }
+      });
     }
 
     function setAdminExamCategory(catKey) {
@@ -6019,43 +6336,39 @@
       const quickSel = document.getElementById("admin-exam-quick-select");
       const searchQ = (document.getElementById("admin-exam-search")?.value || "").trim().toLowerCase();
 
-      const catCounts = { ALL: examsList.length, SSW: 0, "JFT-Basic": 0, JLPT: 0, Kosakata: 0, Lainnya: 0 };
+      const categories = getExamCategories();
+      const catCounts = { ALL: examsList.length };
+      categories.forEach(c => { catCounts[c.id] = 0; });
       examsList.forEach(ex => {
-        const c = normalizeExamCategory(ex.category);
-        catCounts[c] = (catCounts[c] || 0) + 1;
+        const cid = normalizeExamCategory(ex.category);
+        catCounts[cid] = (catCounts[cid] || 0) + 1;
       });
 
-      const catDefs = [
-        { key: "ALL", label: "Semua" },
-        { key: "SSW", label: "SSW (Tokutei Ginou)" },
-        { key: "JFT-Basic", label: "JFT-Basic" },
-        { key: "JLPT", label: "JLPT" },
-        { key: "Kosakata", label: "Kosakata / Latihan" },
-        { key: "Lainnya", label: "Lainnya" }
-      ];
+      if (adminExamCategoryFilter !== "ALL" && !categories.some(c => c.id === adminExamCategoryFilter)) {
+        adminExamCategoryFilter = "ALL";
+      }
 
       if (tabsEl) {
-        tabsEl.innerHTML = catDefs
-          .filter(d => d.key === "ALL" || d.key === "SSW" || d.key === "JFT-Basic" || (catCounts[d.key] || 0) > 0)
-          .map(d => {
-            const isAct = adminExamCategoryFilter === d.key;
-            return `
-              <button type="button" onclick="setAdminExamCategory('${d.key}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                isAct
-                  ? 'bg-[#5c822c] text-white shadow-sm'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-              }">
-                <span>${d.label}</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isAct ? 'bg-white/20 text-white' : 'bg-white text-gray-600'}">${catCounts[d.key] || 0}</span>
-              </button>
-            `;
-          }).join("");
+        const tabItems = [{ id: "ALL", name: "Semua" }, ...categories];
+        tabsEl.innerHTML = tabItems.map(d => {
+          const isAct = adminExamCategoryFilter === d.id;
+          return `
+            <button type="button" onclick="setAdminExamCategory('${escapeHtml(d.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+              isAct
+                ? 'bg-[#5c822c] text-white shadow-sm'
+                : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+            }">
+              <span>${escapeHtml(d.name)}</span>
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isAct ? 'bg-white/20 text-white' : 'bg-white text-gray-600'}">${catCounts[d.id] || 0}</span>
+            </button>
+          `;
+        }).join("");
       }
 
       const filtered = examsList.filter(ex => {
         if (adminExamCategoryFilter !== "ALL" && normalizeExamCategory(ex.category) !== adminExamCategoryFilter) return false;
         if (searchQ) {
-          const hay = `${ex.title || ''} ${ex.token || ''} ${ex.field || ''} ${ex.category || ''}`.toLowerCase();
+          const hay = `${ex.title || ''} ${ex.token || ''} ${ex.field || ''} ${getExamCategoryName(ex.category)}`.toLowerCase();
           if (!hay.includes(searchQ)) return false;
         }
         return true;
@@ -6067,7 +6380,7 @@
         if (quickSel) quickSel.innerHTML = `<option value="">-- Tidak ada paket --</option>`;
         listEl.innerHTML = `<div class="p-6 text-center text-xs text-gray-400">Tidak ada paket pada kategori ini. Klik "Buat Paket Ujian Baru".</div>`;
         if (detailEl) {
-          detailEl.innerHTML = `<div class="py-14 text-center text-gray-400 space-y-2"><p class="text-sm font-semibold text-gray-500">Belum ada paket ujian yang dipilih.</p><button type="button" onclick="openExamModal()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg">+ Buat Paket Baru</button></div>`;
+          detailEl.innerHTML = `<div class="py-14 text-center text-gray-400 space-y-2"><p class="text-sm font-semibold text-gray-500">Belum ada paket ujian pada kategori ini.</p><button type="button" onclick="openExamModal()" class="px-4 py-2 bg-[#5c822c] hover:bg-[#4e6f24] text-white text-xs font-bold rounded-lg">+ Buat Paket Baru</button></div>`;
         }
         if (window.lucide) window.lucide.createIcons();
         return;
@@ -6084,17 +6397,17 @@
       listEl.innerHTML = filtered.map(ex => {
         const isSel = ex.id === selectedAdminExamId;
         const qCount = Math.max((ex.questions || []).length, Number(ex.questionCount) || 0);
-        const catKey = normalizeExamCategory(ex.category);
-        const catCls = catKey === "JFT-Basic"
+        const catObj = getExamCategoryObj(ex.category);
+        const catCls = catObj.sessionMode === "jft"
           ? "bg-sky-100 text-sky-800"
-          : (catKey === "SSW" ? "bg-[#eef4e6] text-[#4e6f24]" : "bg-purple-100 text-purple-800");
+          : (catObj.sessionMode === "ssw" ? "bg-[#eef4e6] text-[#4e6f24]" : "bg-purple-100 text-purple-800");
         return `
           <button type="button" onclick="selectAdminExam('${ex.id}')" class="w-full text-left px-4 py-3 transition flex items-start justify-between gap-2.5 ${
             isSel ? 'bg-[#eef4e6]/90 border-l-4 border-l-[#5c822c]' : 'bg-white hover:bg-gray-50 border-l-4 border-l-transparent'
           }">
             <div class="min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${catCls}">${escapeHtml(catKey)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold max-w-[145px] truncate ${catCls}">${escapeHtml(catObj.name)}</span>
                 <code class="font-mono text-[11px] font-bold text-gray-600">${escapeHtml(ex.token)}</code>
                 ${canExamIssueCertificate(ex) ? '<span class="text-[10px]" title="Sertifikat Aktif">🏅</span>' : ''}
               </div>
@@ -6137,7 +6450,7 @@
             <div class="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
               <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-[#eef4e6] text-[#4e6f24]">${escapeHtml(ex.category || 'SSW')}</span>
+                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-[#eef4e6] text-[#4e6f24]">${escapeHtml(getExamCategoryName(ex.category))}</span>
                   <span class="text-xs text-gray-500 font-medium">${escapeHtml(ex.field || 'Umum')}</span>
                 </div>
                 <h3 class="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug">${escapeHtml(ex.title)}</h3>
@@ -6244,13 +6557,14 @@
 
     function openExamModal(examId = null) {
       const modal = document.getElementById("modal-exam-editor");
+      populateCategorySelects();
       if (examId) {
         const ex = examsList.find(e => e.id === examId);
         if (!ex) return;
         document.getElementById("exam-modal-title").textContent = "Edit Paket Ujian";
         document.getElementById("edit-exam-id").value = ex.id;
         document.getElementById("edit-exam-title").value = ex.title;
-        document.getElementById("edit-exam-category").value = ex.category || "SSW";
+        document.getElementById("edit-exam-category").value = normalizeExamCategory(ex.category);
         document.getElementById("edit-exam-field").value = ex.field || "";
         document.getElementById("edit-exam-token").value = ex.token;
         document.getElementById("edit-exam-duration").value = ex.durationMinutes;
@@ -6272,6 +6586,10 @@
         document.getElementById("edit-exam-kkm-gakka").value = "65";
         document.getElementById("edit-exam-kkm-jitsugi").value = "65";
         document.getElementById("edit-exam-cert").checked = false;
+        if (adminExamCategoryFilter && adminExamCategoryFilter !== "ALL") {
+          const catSel = document.getElementById("edit-exam-category");
+          if (catSel) catSel.value = adminExamCategoryFilter;
+        }
         generateRandomToken();
       }
       onExamCategoryModalChange();
@@ -6287,15 +6605,16 @@
     }
 
     function onExamCategoryModalChange() {
-      const cat = document.getElementById("edit-exam-category")?.value || "SSW";
+      const catId = document.getElementById("edit-exam-category")?.value || "SSW";
+      const catObj = getExamCategoryObj(catId);
       const existingId = document.getElementById("edit-exam-id")?.value;
       if (!existingId) generateRandomToken();
       const hint = document.getElementById("edit-exam-autosplit-hint");
       if (hint) {
-        if (cat === "JFT-Basic") {
-          hint.textContent = "Mode JFT-Basic aktif: sistem otomatis mendeteksi hingga 4 sesi resmi (文字・語彙, 会話・表現, 聴解, 読解) sesuai soal & media yang diupload.";
-        } else if (cat === "SSW") {
-          hint.textContent = "Mode SSW aktif: sistem otomatis memisahkan 学科試験 (○/×) & 実技試験 (Pilihan Ganda) dengan penilaian terpisah per sesi.";
+        if (catObj.sessionMode === "jft") {
+          hint.textContent = `Mode ${catObj.name} aktif: sistem otomatis mendeteksi hingga 4 sesi resmi (文字・語彙, 会話・表現, 聴解, 読解) sesuai soal & media yang diupload.`;
+        } else if (catObj.sessionMode === "ssw") {
+          hint.textContent = `Mode ${catObj.name} aktif: sistem otomatis memisahkan 学科試験 (○/×) & 実技試験 (Pilihan Ganda) dengan penilaian terpisah per sesi.`;
         } else {
           hint.textContent = "Sistem otomatis mendeteksi sesi berdasarkan tipe soal & media (Audio/Video → 聴解, Bacaan → 読解, ○/× → 学科, PG → 実技).";
         }
@@ -6304,12 +6623,12 @@
 
     function generateRandomToken() {
       const rawCat = document.getElementById("edit-exam-category").value;
-      const prefixMap = { "JFT-Basic": "JFT", "SSW": "SSW", "JLPT": "JLPT", "Kosakata": "VOC", "Lainnya": "CBT" };
-      const cat = prefixMap[rawCat] || "SSW";
+      const catObj = getExamCategoryObj(rawCat);
+      const prefix = (catObj && catObj.prefix) ? catObj.prefix : "SSW";
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
       for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      document.getElementById("edit-exam-token").value = `${cat}-${code}`;
+      document.getElementById("edit-exam-token").value = `${prefix}-${code}`;
     }
 
     document.getElementById("form-exam-editor").addEventListener("submit", async (e) => {
@@ -6401,6 +6720,7 @@
       if (pemSel && prevPem && examsList.some(e => e.id === prevPem)) pemSel.value = prevPem;
       if (impSel && prevImp && examsList.some(e => e.id === prevImp)) impSel.value = prevImp;
       if (monSel && prevMon && (prevMon === "ALL" || examsList.some(e => e.id === prevMon))) monSel.value = prevMon;
+      populateCategorySelects();
     }
 
     function renderBankQuestions() {
@@ -9056,7 +9376,7 @@ ${JSON.stringify(payload)}`;
       const monSel = document.getElementById("monitor-filter-exam");
       if (monSel) {
         const matchingExams = cat === "ALL" ? examsList : examsList.filter(e => normalizeExamCategory(e.category) === cat);
-        monSel.innerHTML = `<option value="ALL">Semua Paket${cat !== 'ALL' ? ` (${cat})` : ''}</option>` +
+        monSel.innerHTML = `<option value="ALL">Semua Paket${cat !== 'ALL' ? ` (${escapeHtml(getExamCategoryName(cat))})` : ''}</option>` +
           matchingExams.map(ex => `<option value="${ex.id}">${escapeHtml(ex.title)} (${escapeHtml(ex.token)})</option>`).join("");
         monSel.value = "ALL";
       }
@@ -9330,7 +9650,7 @@ ${JSON.stringify(payload)}`;
               </td>
               <td class="px-4 py-3">
                 <div class="flex items-center gap-1.5">
-                  <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(getSessionCategory(s))}</span>
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(getExamCategoryName(getSessionCategory(s)))}</span>
                   <span class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(s.token)}</span>
                 </div>
                 <div class="text-[11px] text-gray-500 truncate max-w-[190px]">${escapeHtml(s.examTitle)}</div>
@@ -9590,7 +9910,7 @@ ${JSON.stringify(payload)}`;
             </td>
             <td class="px-3 py-3 align-top">
               <div class="flex items-center gap-1">
-                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(g.category)}</span>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700">${escapeHtml(getExamCategoryName(g.category))}</span>
                 <span class="font-mono font-bold text-xs text-[#4e6f24]">${escapeHtml(g.token)}</span>
               </div>
               <div class="text-[11px] text-gray-500 max-w-[160px] truncate">${escapeHtml(g.examTitle)}</div>
@@ -9708,7 +10028,7 @@ ${JSON.stringify(payload)}`;
         No: idx + 1,
         Nama_Peserta: s.studentName,
         ID_Kelas: s.studentId,
-        Kategori: getSessionCategory(s),
+        Kategori: getExamCategoryName(getSessionCategory(s)),
         Token: s.token,
         Paket_Ujian: s.examTitle,
         Pengerjaan_Ke: `Ke-${s._attempt.attemptNumber}`,
@@ -9735,7 +10055,7 @@ ${JSON.stringify(payload)}`;
           No: idx + 1,
           Nama_Peserta: g.studentName,
           ID_Kelas: g.studentId,
-          Kategori: g.category,
+          Kategori: getExamCategoryName(g.category),
           Token: g.token,
           Paket_Ujian: g.examTitle,
           Total_Pengerjaan: g.totalAttempts
@@ -9767,7 +10087,7 @@ ${JSON.stringify(payload)}`;
         No: idx + 1,
         Nama_Peserta: s.studentName,
         ID_Kelas: s.studentId,
-        Kategori: getSessionCategory(s),
+        Kategori: getExamCategoryName(getSessionCategory(s)),
         Token: s.token,
         Paket_Ujian: s.examTitle,
         Pengerjaan_Ke: `Ke-${s._attempt.attemptNumber}`,
@@ -9988,7 +10308,7 @@ ${JSON.stringify(payload)}`;
               <input type="checkbox" ${isOn ? 'checked' : ''} onchange="toggleExamCertificate('${ex.id}', this.checked)" class="w-4 h-4 accent-[#5c822c] shrink-0" />
               <div class="min-w-0">
                 <div class="text-xs font-bold text-gray-900 truncate">${escapeHtml(ex.title)}</div>
-                <div class="text-[10px] font-mono text-gray-500">${escapeHtml(ex.token)} · ${escapeHtml(ex.category || 'SSW')}</div>
+                <div class="text-[10px] font-mono text-gray-500">${escapeHtml(ex.token)} · ${escapeHtml(getExamCategoryName(ex.category))}</div>
               </div>
             </div>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
@@ -10021,7 +10341,8 @@ ${JSON.stringify(payload)}`;
 
     function buildCertificateDataFromSession(s) {
       const ex = examsList.find(e => e.id === s.examId) || null;
-      const category = s.examCategory || (ex && ex.category) || (/jft/i.test(`${s.token} ${s.examTitle}`) ? "JFT-Basic" : "SSW");
+      const rawCertCat = s.examCategory || (ex && ex.category) || (/jft/i.test(`${s.token} ${s.examTitle}`) ? "JFT-Basic" : "SSW");
+      const category = getExamCategoryName(rawCertCat);
       const field = s.examField || (ex && ex.field) || (category === "JFT-Basic" ? "日本語基礎テスト (A2)" : "特定技能１号");
       const issueTs = s.endTime || s.startTime || Date.now();
       const d = new Date(issueTs);
@@ -10782,6 +11103,7 @@ ${JSON.stringify(payload)}`;
     document.getElementById("form-system-settings").addEventListener("submit", async (e) => {
       e.preventDefault();
       const newSettings = {
+        examCategories: getExamCategories(),
         orgName: document.getElementById("set-org-name").value.trim() || DEFAULT_SETTINGS.orgName,
         teacherPin: document.getElementById("set-teacher-pin").value.trim() || "123456",
         preventDuplicateAttempt: document.getElementById("set-prevent-duplicate").checked,
@@ -10898,6 +11220,11 @@ ${JSON.stringify(payload)}`;
       removeImportItem,
       clearImportPreview,
       saveImportedQuestions,
+      openCategoryManagerModal,
+      closeCategoryManagerModal,
+      addCustomExamCategory,
+      saveCategoryManagerChanges,
+      deleteCustomExamCategory,
       renderAdminExams,
       setAdminExamCategory,
       selectAdminExam,
